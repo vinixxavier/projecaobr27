@@ -1,6 +1,26 @@
 // Projeção | Brasileirão 2027 do Galo — servidor
 // Node + Express. Tudo fica num JSON em DATA_DIR (use um Volume no Railway).
 // O site inteiro é protegido por uma senha única (variável SITE_PASSWORD).
+const DEFAULT_INTRO = `# Como usar o site
+Bem-vindos! Leiam antes de começar a live.
+
+## Projeção
+- Cada linha é um adversário: à esquerda o jogo do 1º turno, à direita o do 2º turno.
+- Clique no botão do jogo para alternar entre **V**, **E**, **D** e **–** (sem projeção). No teclado: V, E, D ou 1, 2, 3; 0 apaga; setas mudam de jogo.
+- Os botões em cima trocam entre a projeção **Oficial do canal** e a de cada apresentador.
+- Em cinza, entre os jogos, aparecem Sula, Copa do Brasil, Mineiro, Data FIFA e a pausa da Copa Feminina.
+
+## Embaixo da câmera
+- Clique em um jogo (ou use as setas ‹ ›) para ver como estaria o Galo depois daquela rodada.
+- O gráfico mostra a posição em cada Brasileirão desde 2020; os números de baixo contam desde 2006.
+
+## Acompanhamento
+- Durante o ano, compara a projeção com o resultado real, em blocos de jogos.
+- Os blocos podem ser de 3, 4 ou 5 jogos, por mês, por turno ou personalizados (tesoura entre os jogos).
+
+## Regras da casa
+- Tudo salva sozinho e aparece na hora para todo mundo com o site aberto.
+- Não precisa recarregar a página.`;
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -34,6 +54,8 @@ let state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
 state.version = state.version || 1;
 state.projections = state.projections || {};
 state.projections.oficial = state.projections.oficial || {};
+if (!state.settings.intro) state.settings.intro = { auto: true, text: DEFAULT_INTRO };
+if (!state.settings.demo) state.settings.demo = { on: false, upto: 15 };
 (state.settings.presenters || []).forEach((p) => { state.projections[p] = state.projections[p] || {}; });
 
 function save() {
@@ -274,6 +296,10 @@ app.put('/api/settings', requireAuth, (req, res) => {
     const from = Math.max(2006, Math.min(2026, +b.history.from || 2006)), to = Math.max(from, Math.min(2026, +b.history.to || 2026));
     s.history = { from, to };
   }
+  if (b.intro) {
+    s.intro = { text: typeof b.intro.text === 'string' ? b.intro.text.slice(0, 8000) : (s.intro || {}).text || '', auto: !!b.intro.auto };
+  }
+  if (b.demo) s.demo = { on: !!b.demo.on, upto: Math.max(1, Math.min(38, parseInt(b.demo.upto, 10) || 15)) };
   if (b.eventKinds) KINDS.forEach((k) => { if (typeof b.eventKinds[k] === 'boolean') s.eventKinds[k] = b.eventKinds[k]; });
   save(); res.json({ ok: true });
 });

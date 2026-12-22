@@ -61,13 +61,14 @@
   addEventListener('resize', () => { fit(); if (view === 'proj') sizeRows(); });
 
   // ---------- render ----------
-  const TABS = [['proj', 'Projeção'], ['acomp', 'Acompanhamento'], ['cal', 'Calendário'], ['casa', 'Casa x fora'], ['apres', 'Apresentadores']];
+  const TABS = [['proj', 'Projeção'], ['acomp', 'Acompanhamento'], ['casa', 'Casa x fora'], ['apres', 'Apresentadores']];
   function render() {
     if (!allWho().includes(who)) who = 'oficial';
     const [t1, ...rest] = (S.settings.title || 'Projeção | Brasileirão 2027').split('|');
     $('#title').innerHTML = rest.length ? `<span class="t1">${esc(t1.trim())}</span><span class="tsep">|</span>${esc(rest.join('|').trim())}` : `<span class="t1">${esc(t1)}</span>`;
+    if (S.settings.demo && S.settings.demo.on) $('#title').innerHTML += '<span class="demo-pill" title="Desligue nas configurações">resultados fictícios</span>';
     $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${view === k ? 'on' : ''}" data-view="${k}">${n}</button>`).join('') +
-      `<button class="icon ${view === 'cfg' ? 'on' : ''}" data-view="cfg" title="Configurações">${ICON.gear}</button>`;
+      `<button class="icon" data-act="intro" title="Explicação do site">?</button><button class="icon ${view === 'cfg' ? 'on' : ''}" data-view="cfg" title="Configurações">${ICON.gear}</button>`;
     document.body.classList.toggle('wide', view === 'cfg');
     if (sel === null) sel = defaultSel();
     ({ proj: renderProj, acomp: renderAcomp, cal: renderCal, casa: renderCasa, apres: renderApres, cfg: renderCfg })[view]();
@@ -176,7 +177,7 @@
       P.innerHTML = head + `
         <div class="pn-big"><b>${real} pts</b><span>reais<br>projeção ${esc(whoName(who))}: ${proj} <span style="color:${d > 0 ? 'var(--V)' : d < 0 ? 'var(--D)' : 'var(--muted)'}">${d === 0 ? '(igual)' : `(${sign(d)})`}</span></span></div>
         ${miniLine(k)}
-        <div class="facts"><div class="fh">Comparando com ${desde}</div>
+        <div class="facts"><div class="fh">Comparando com os ${nY} Brasileirões desde ${yFrom}</div>
           <div>Com ${real} pts nessa rodada, posição mais comum<b>${cur.q1 === cur.q3 ? `${cur.median}º` : `${cur.q1}º a ${cur.q3}º`}</b></div>
           <div>Ritmo real para 38 jogos<b>${Math.round((real / k) * 38)} pts</b></div>
           <div>Melhor que campanhas do Galo nesta rodada<b>${cur.galoWorse} de ${cur.galoTotal}</b></div>
@@ -243,7 +244,8 @@
       const t = team(r.opp), v = P(r), rv = getReal(r);
       const sc = r.real ? (r.home ? `${r.real.gf}–${r.real.ga}` : `${r.real.ga}–${r.real.gf}`) : '';
       const cut = cfg.mode === 'custom' && !lastOfHalf ? `<button class="cut ${blocks.some((b) => b.to === r.n) ? 'on' : ''}" data-cut="${r.n}" title="Dividir ou juntar blocos aqui">✂</button>` : '';
-      return `<div class="ar ${r.week} ${sel === r.n ? 'sel' : ''}" data-sel="${r.n}">
+      const bend = !lastOfHalf && blocks.some((b) => b.to === r.n);
+      return `<div class="ar ${r.week} ${bend ? 'bend' : ''} ${sel === r.n ? 'sel' : ''}" data-sel="${r.n}">
         <span class="lr-n">${r.n}</span>
         <span class="lr-t">${crest(t, 28)}<b>${esc(t ? t.name.replace('Red Bull ', '') : '?')}</b></span>
         <span class="lr-i"><b>${dateLabel(r).replace('–', ' a ')}</b><small>${r.week === 'fds' ? 'fim de semana' : 'meio de semana'}, <span class="${r.home ? 'casa' : 'fora'}">${r.home ? 'casa' : 'fora'}</span></small></span>
@@ -404,7 +406,7 @@
       <select data-r="${r.n}" data-f="opp">${opts.replace(`value="${r.opp}"`, `value="${r.opp}" selected`)}</select>
       <input type="text" data-r="${r.n}" data-f="dates" value="${esc(r.dates.map(d2).join(', '))}" title="Datas-base, separadas por vírgula (dd/mm)">
       <input type="time" data-r="${r.n}" data-f="time" value="${esc(r.time || '')}">
-      <span class="cfg-line" style="gap:4px;flex-wrap:nowrap"><input type="number" min="0" data-r="${r.n}" data-f="gf" value="${r.real ? r.real.gf : ''}" placeholder="Galo">x<input type="number" min="0" data-r="${r.n}" data-f="ga" value="${r.real ? r.real.ga : ''}" placeholder="Adv"></span>`).join('');
+      <span class="cfg-line" style="gap:4px;flex-wrap:nowrap"><input type="number" min="0" data-r="${r.n}" data-f="gf" value="${r.real && !r.fake ? r.real.gf : ''}" placeholder="Galo">x<input type="number" min="0" data-r="${r.n}" data-f="ga" value="${r.real && !r.fake ? r.real.ga : ''}" placeholder="Adv"></span>`).join('');
     const kindOpts = (k) => Object.keys(KIND_NAME).map((x) => `<option value="${x}" ${x === k ? 'selected' : ''}>${KIND_NAME[x]}</option>`).join('');
     const evs = S.events.slice().sort((a, b) => a.start.localeCompare(b.start)).map((e) => `<select data-e="${e.id}" data-f="kind">${kindOpts(e.kind)}</select>
       <input type="text" data-e="${e.id}" data-f="label" value="${esc(e.label)}"><input type="date" data-e="${e.id}" data-f="start" value="${e.start}"><input type="date" data-e="${e.id}" data-f="end" value="${e.end || ''}" title="Fim (só para períodos)">
@@ -430,6 +432,11 @@
         <div class="card"><h3>Calendário</h3><div class="cfg-line" style="margin-bottom:10px">${Object.keys(KIND_NAME).map((k) => `<label class="kchip"><input type="checkbox" data-kind="${k}" ${S.settings.eventKinds[k] !== false ? 'checked' : ''}><span style="color:var(--${k})">${KIND_NAME[k]}</span></label>`).join('')}</div>
           <div class="cfg-ev">${evs}</div><div class="cfg-line" style="margin-top:8px"><button class="btn y" data-act="add-ev">Adicionar data</button></div></div>
         <div class="card"><h3>Times e escudos</h3><p class="hint" style="margin:-4px 0 10px">Arraste a imagem do escudo em cima do time: um arquivo do computador ou uma imagem de outro site aberto no navegador.</p><div class="cfg-teams">${S.teams.map((t) => `<div class="cfg-team" data-team="${t.id}" title="Arraste uma imagem para cá">${crest(t, 30)}<span>${esc(t.name)}</span><label>${t.crest ? 'Trocar' : 'Escolher arquivo'}<input type="file" accept="image/png,image/webp,image/svg+xml" data-crest="${t.id}"></label>${t.crest ? `<button class="btn del" data-rm-crest="${t.id}" style="height:26px;padding:0 8px">✕</button>` : ''}</div>`).join('')}</div></div>
+        <div class="card"><h3>Explicação do site (pop-up)</h3><p class="hint" style="margin:-4px 0 10px">Aparece para os apresentadores ao abrir o site (uma vez por sessão) e no botão <b>?</b> ao lado das abas. Use <b># Título</b>, <b>## Seção</b>, <b>- item</b> e <b>**negrito**</b>.</p>
+          <textarea id="intro-text" rows="12" style="width:100%;background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:10px;font-size:14px;line-height:1.45">${esc((S.settings.intro || {}).text || '')}</textarea>
+          <div class="cfg-line" style="margin-top:8px"><label class="kchip"><input type="checkbox" id="intro-auto" ${(S.settings.intro || {}).auto ? 'checked' : ''}><span>Abrir sozinho ao entrar no site</span></label><button class="btn" data-act="intro-preview" style="margin-left:auto">Ver como fica</button><button class="btn y" data-act="save-intro">Salvar</button></div></div>
+        <div class="card"><h3>Teste visual</h3><p class="hint" style="margin:-4px 0 10px">Preenche os jogos sem resultado com placares inventados, para ver como ficam o Acompanhamento e o painel. Os resultados de verdade não são alterados. Desligue antes da live.</p>
+          <div class="cfg-line"><label class="kchip"><input type="checkbox" id="demo-on" ${S.settings.demo && S.settings.demo.on ? 'checked' : ''}><span>Ativar resultados fictícios</span></label><label class="hint">até a rodada <input type="number" id="demo-upto" min="1" max="38" value="${(S.settings.demo || {}).upto || 15}"></label><button class="btn y" data-act="save-demo" style="margin-left:auto">Aplicar</button></div></div>
         <div class="card"><h3>Geral</h3><div class="cfg-line"><input type="text" id="title-in" value="${esc(S.settings.title)}" style="flex:1"><button class="btn y" data-act="save-title">Salvar título</button></div>
           <div class="cfg-line" style="margin-top:10px"><a class="btn" href="/api/export" style="display:inline-flex;align-items:center;text-decoration:none">Baixar backup</a><label class="btn" style="display:inline-flex;align-items:center">Restaurar backup<input type="file" id="imp" accept="application/json" hidden></label><button class="btn del" data-act="logout" style="margin-left:auto">Sair</button></div></div>
       </div></div>`;
@@ -501,6 +508,11 @@
       }
       if (act === 'save-hist') { await api('/api/settings', { method: 'PUT', body: { history: { from: +$('#h-from').value, to: +$('#h-to').value } } }); toast('Salvo'); }
       if (act === 'add-ev') await api('/api/events-cal', { method: 'POST', body: { kind: 'OUTRO', label: 'Nova data', start: '2027-01-01' } });
+      if (act === 'intro') { showIntro(); return; }
+      if (act === 'intro-close') { $('#intro').hidden = true; return; }
+      if (act === 'intro-preview') { showIntro($('#intro-text').value); return; }
+      if (act === 'save-intro') { await api('/api/settings', { method: 'PUT', body: { intro: { text: $('#intro-text').value, auto: $('#intro-auto').checked } } }); toast('Explicação salva'); return; }
+      if (act === 'save-demo') { await api('/api/settings', { method: 'PUT', body: { demo: { on: $('#demo-on').checked, upto: $('#demo-upto').value } } }); toast($('#demo-on').checked ? 'Resultados fictícios ligados' : 'Resultados fictícios desligados'); return; }
       if (act === 'save-title') { await api('/api/settings', { method: 'PUT', body: { title: $('#title-in').value } }); toast('Salvo'); }
       if (act === 'logout') { await api('/api/logout', { method: 'POST' }); location.reload(); }
     } catch (err) { toast(err.message); }
@@ -593,9 +605,46 @@
       .catch((err) => { toast(err.message); stale = true; })
       .finally(() => { pending--; if (!pending && stale) { stale = false; load(); } });
   }
+  // Resultados fictícios (só para testar o visual; nunca são salvos)
+  function applyDemo() {
+    const d = S.settings.demo;
+    if (!d || !d.on) return;
+    S.rounds.forEach((r) => {
+      if (r.real || r.n > d.upto) return;
+      const h = ((r.n * 2654435761) >>> 0) % 100, h2 = ((r.n * 40503 + 7) >>> 0) % 100;
+      const winP = r.home ? 55 : 38, drawP = 27;
+      let gf, ga;
+      if (h < winP) { gf = 1 + (h2 % 3); ga = Math.max(0, gf - 1 - (h2 % 2)); }
+      else if (h < winP + drawP) { gf = ga = h2 % 3; }
+      else { ga = 1 + (h2 % 2); gf = Math.max(0, ga - 1 - (h2 % 2)); }
+      r.real = { gf, ga }; r.fake = true;
+    });
+  }
+  // Pop-up de explicação
+  function mdLite(t) {
+    const inl = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    let out = '', inList = false;
+    String(t || '').split('\n').forEach((ln) => {
+      const l = ln.trim();
+      if (/^[-•]\s+/.test(l)) { if (!inList) { out += '<ul>'; inList = true; } out += `<li>${inl(l.replace(/^[-•]\s+/, ''))}</li>`; return; }
+      if (inList) { out += '</ul>'; inList = false; }
+      if (!l) return;
+      if (l.startsWith('## ')) out += `<h3>${inl(l.slice(3))}</h3>`;
+      else if (l.startsWith('# ')) out += `<h2>${inl(l.slice(2))}</h2>`;
+      else out += `<p>${inl(l)}</p>`;
+    });
+    return out + (inList ? '</ul>' : '');
+  }
+  function showIntro(text) {
+    let el = $('#intro');
+    if (!el) { el = document.createElement('div'); el.id = 'intro'; $('#stage').appendChild(el); }
+    el.innerHTML = `<div class="intro-box"><div class="intro-body">${mdLite(text !== undefined ? text : (S.settings.intro || {}).text)}</div><div class="intro-foot"><button class="btn y" data-act="intro-close">Entendi</button></div></div>`;
+    el.hidden = false;
+  }
   async function load() {
     const s = await api('/api/state');
     version = s.version; S = s;
+    applyDemo();
     if (!H) api('/api/history').then((h) => { H = h; render(); }).catch(() => toast('Não consegui carregar os Brasileirões anteriores'));
     render();
   }
@@ -630,6 +679,7 @@
     fit();
     await load();
     listen();
+    try { if (S.settings.intro && S.settings.intro.auto && S.settings.intro.text && !sessionStorage.getItem('introSeen')) { showIntro(); sessionStorage.setItem('introSeen', '1'); } } catch (e) { /* sem storage */ }
     if (document.fonts) document.fonts.ready.then(() => view === 'proj' && sizeRows());
   }
   boot();
