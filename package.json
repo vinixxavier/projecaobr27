@@ -4,9 +4,14 @@
   "private": true,
   "description": "Projeção do Brasileirão 2027 do Galo para a live do canal",
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/outfit": "^5.1.0",
     "express": "^4.21.2",
     "multer": "^1.4.5-lts.1"

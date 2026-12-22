@@ -91,6 +91,7 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '5mb' }));
 app.use('/vendor/outfit', express.static(path.join(__dirname, 'node_modules/@fontsource/outfit'), { maxAge: '30d' }));
+app.use('/vendor/barlow', express.static(path.join(__dirname, 'node_modules/@fontsource/barlow-condensed'), { maxAge: '30d' }));
 app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
 
 // Arquivos do site: pasta public/ ou soltos na raiz do repositório
@@ -206,7 +207,7 @@ app.put('/api/teams/:id', requireAuth, (req, res) => {
 const upload = multer({
   storage: multer.diskStorage({
     destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, `${req.params.id}-${Date.now()}.png`),
+    filename: (req, file, cb) => cb(null, `${req.params.id}-${Date.now()}${{ 'image/svg+xml': '.svg', 'image/webp': '.webp', 'image/jpeg': '.jpg' }[file.mimetype] || '.png'}`),
   }),
   limits: { fileSize: 3 * 1024 * 1024 },
   fileFilter: (req, file, cb) => cb(null, /image\/(png|webp|svg\+xml|jpeg)/.test(file.mimetype)),
@@ -217,6 +218,27 @@ app.post('/api/teams/:id/crest', requireAuth, upload.single('crest'), (req, res)
   if (t.crest && t.crest.startsWith('/uploads/')) fs.rm(path.join(UPLOAD_DIR, path.basename(t.crest)), () => {});
   t.crest = `/uploads/${req.file.filename}`;
   save(); res.json({ ok: true, crest: t.crest });
+});
+// Escudo arrastado de outro site: o servidor baixa a imagem do endereço
+app.post('/api/teams/:id/crest-url', requireAuth, async (req, res) => {
+  const t = state.teams.find((x) => x.id === req.params.id);
+  const url = String((req.body && req.body.url) || '');
+  if (!t || !/^https?:\/\//i.test(url)) return res.status(400).json({ error: 'Endereço de imagem inválido.' });
+  try {
+    const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 10000);
+    const r = await fetch(url, { signal: ctl.signal, headers: { 'User-Agent': 'Mozilla/5.0' } });
+    clearTimeout(timer);
+    const type = r.headers.get('content-type') || '';
+    if (!r.ok || !/image\/(png|webp|svg\+xml|jpeg|gif)/.test(type)) return res.status(400).json({ error: 'Esse endereço não é uma imagem (PNG, WEBP, SVG ou JPG).' });
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 3 * 1024 * 1024) return res.status(400).json({ error: 'Imagem grande demais (máx. 3 MB).' });
+    const ext = type.includes('svg') ? 'svg' : type.includes('webp') ? 'webp' : type.includes('jpeg') ? 'jpg' : type.includes('gif') ? 'gif' : 'png';
+    const name = `${t.id}-${Date.now()}.${ext}`;
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+    if (t.crest && t.crest.startsWith('/uploads/')) fs.rm(path.join(UPLOAD_DIR, path.basename(t.crest)), () => {});
+    t.crest = `/uploads/${name}`;
+    save(); res.json({ ok: true, crest: t.crest });
+  } catch (e) { res.status(400).json({ error: 'Não consegui baixar essa imagem. Salve no computador e arraste o arquivo.' }); }
 });
 app.delete('/api/teams/:id/crest', requireAuth, (req, res) => {
   const t = state.teams.find((x) => x.id === req.params.id);
