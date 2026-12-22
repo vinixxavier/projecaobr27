@@ -164,7 +164,9 @@
     const head = `<div class="pn-round"><div class="ttl">Depois da <span>${k}ª rodada</span></div><button class="nav" data-nav="-1" aria-label="Rodada anterior">‹</button><button class="nav" data-nav="1" aria-label="Próxima rodada">›</button></div>`;
     if (!H) { P.innerHTML = head + '<div class="pn-txt">Carregando Brasileirões anteriores…</div>'; return; }
     const ys = years();
-    const yearBars = (cur) => `<div class="yb">${cur.rows.map((x) => `<div class="bar" title="${x.year}: ${x.pos}º"><em>${x.pos}º</em><i style="height:${((21 - x.pos) / 20) * 100}px;background:${zoneColor(x.pos)}"></i><small>${String(x.year).slice(2)}</small></div>`).join('')}</div>
+    const yFrom = ys[0], nY = ys.length;
+    const desde = `nos ${nY} Brasileirões desde ${yFrom}`;
+    const yearBars = (cur) => `<div class="yb">${cur.rows.filter((x) => x.year >= Math.max(2020, yFrom)).map((x) => `<div class="bar" title="${x.year}: ${x.pos}º"><em>${x.pos}º</em><i style="height:${((21 - x.pos) / 20) * 100}px;background:${zoneColor(x.pos)}"></i><small>${String(x.year).slice(2)}</small></div>`).join('')}</div>
       <div class="zone-legend"><span><i style="background:#FFD23F"></i>líder</span><span><i style="background:#2FC57A"></i>G4</span><span><i style="background:#9AD94F"></i>G6</span><span><i style="background:#F29B38"></i>meio</span><span><i style="background:#EB5757"></i>Z4</span></div>`;
     if (lr && k <= lr) {
       const real = C.cumulative(S.rounds, getReal)[k - 1] || 0;
@@ -174,7 +176,7 @@
       P.innerHTML = head + `
         <div class="pn-big"><b>${real} pts</b><span>reais<br>projeção ${esc(whoName(who))}: ${proj} <span style="color:${d > 0 ? 'var(--V)' : d < 0 ? 'var(--D)' : 'var(--muted)'}">${d === 0 ? '(igual)' : `(${sign(d)})`}</span></span></div>
         ${miniLine(k)}
-        <div class="facts">
+        <div class="facts"><div class="fh">Comparando com ${desde}</div>
           <div>Com ${real} pts nessa rodada, posição mais comum<b>${cur.q1 === cur.q3 ? `${cur.median}º` : `${cur.q1}º a ${cur.q3}º`}</b></div>
           <div>Ritmo real para 38 jogos<b>${Math.round((real / k) * 38)} pts</b></div>
           <div>Melhor que campanhas do Galo nesta rodada<b>${cur.galoWorse} de ${cur.galoTotal}</b></div>
@@ -186,12 +188,12 @@
     const s = C.summary(S.rounds.slice(0, k), getProj(who));
     const cur = C.curiosity(H, ys, k, pts);
     const N = cur.rows.length, cnt = (f) => cur.rows.filter(f).length;
-    const yrs = (f) => `${cnt(f)} de ${N} anos`;
+    const yrs = (f) => `${cnt(f)} de ${N}`;
     P.innerHTML = head + `
       <div class="pn-big"><b>${pts} pts</b><span>${s.V} vitórias, ${s.E} empates, ${s.D} derrotas${s.open ? `<br>${s.open} ${s.open === 1 ? 'jogo' : 'jogos'} sem projeção até aqui` : ''}</span></div>
-      <div class="pn-txt">Com ${pts} pontos nessa altura, em que posição o Galo estaria em cada Brasileirão:</div>
+      <div class="pn-txt">Com ${pts} pontos nessa altura, em que posição o Galo estaria em cada Brasileirão desde ${Math.max(2020, yFrom)}:</div>
       ${yearBars(cur)}
-      <div class="facts">
+      <div class="facts"><div class="fh">${desde.charAt(0).toUpperCase() + desde.slice(1)}</div>
         <div>Posição mais comum<b>${cur.q1 === cur.q3 ? `${cur.median}º` : `${cur.q1}º a ${cur.q3}º`}</b></div>
         ${k === 38 ? `<div>Seria campeão<b>${yrs((x) => x.pos === 1)}</b></div>` : ''}
         <div>Ficaria no G6<b>${yrs((x) => x.pos <= 6)}</b></div>
@@ -259,8 +261,8 @@
         const state = !bk.played ? 'wait' : bk.diff > 0 ? 'pos' : bk.diff < 0 ? 'neg' : 'eq';
         cells += `<div class="bc ${state}" style="grid-row:${st} / span ${span}">
           <span class="bc-l">${esc(bk.label)}</span>
-          ${bk.played ? `<span class="bc-d">${bk.diff > 0 ? '+' + bk.diff : bk.diff < 0 ? '−' + -bk.diff : '='}</span><span class="bc-s">previsto <b>${bk.proj}</b> · feito <b>${bk.real}</b></span>${bk.played < bk.total ? `<span class="bc-s">${bk.played} de ${bk.total} jogos</span>` : ''}`
-            : `<span class="bc-s">previsto <b>${bk.projAll}</b></span><span class="bc-s">${span > 1 ? 'a jogar' : ''}</span>`}
+          ${bk.played ? `<span class="bc-d">${bk.diff > 0 ? '+' + bk.diff : bk.diff < 0 ? '−' + -bk.diff : '='}</span><span class="bc-s">previsto <b>${bk.proj}</b> de ${bk.played * 3}</span><span class="bc-s">feito <b>${bk.real}</b> de ${bk.played * 3} possíveis</span>${bk.played < bk.total ? `<span class="bc-s">${bk.played} de ${bk.total} jogos</span>` : ''}`
+            : `<span class="bc-s">previsto <b>${bk.projAll}</b> de ${bk.total * 3} possíveis</span><span class="bc-s bc-w">${span > 1 ? 'a jogar' : ''}</span>`}
         </div>`;
       });
       return `<div class="half2"><div class="h2h">${label}</div><div class="agrid"><div class="arows">${rows}</div><div class="acells">${cells}</div></div></div>`;

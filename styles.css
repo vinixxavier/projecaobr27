@@ -321,3 +321,12 @@ table.tb .pos { color: var(--V); } table.tb .neg { color: var(--D); }
 .bc-s b { color: var(--text); font-weight: 700; }
 .cut { left: -11px; transform: none; }
 .cut { left: auto; right: -18px; } .agrid { gap: 14px; }
+.facts .fh { font-size: 13.5px; font-weight: 600; color: var(--yellow); padding: 4px 0 2px; border: 0; }
+.agrid { grid-template-columns: minmax(0, 1fr) 182px; }
+.ar { grid-template-columns: 24px 146px 116px minmax(0, 1fr); gap: 9px; }
+.bc { padding: 6px 12px; gap: 2px; }
+.bc-s { font-size: 15.5px; white-space: normal; line-height: 1.2; }
+.bc-s b { font-size: 17px; }
+.bc-w { font-size: 13.5px; color: var(--dim); }
+.bc-l { font-size: 14px; }
+.ar { grid-template-columns: 24px 156px 110px minmax(0, 1fr); }
