@@ -1,0 +1,552 @@
+(() => {
+  const C = window.CALC;
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const KIND_NAME = { MIN: 'Mineiro', CDB: 'Copa do Brasil', SUL: 'Sula', FIFA: 'Data Fifa', PAUSA: 'Pausa', OUTRO: 'Outro' };
+  const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const ICON = {
+    gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  };
+
+  let S = null, H = null, view = 'proj', who = 'oficial', sel = null;
+
+  // ---------- util ----------
+  async function api(url, opts = {}) {
+    const o = { method: opts.method || 'GET', headers: {} };
+    if (opts.body instanceof FormData) o.body = opts.body;
+    else if (opts.body !== undefined) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opts.body); }
+    const r = await fetch(url, o);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Erro ' + r.status);
+    return j;
+  }
+  let toastT;
+  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+  const team = (id) => S.teams.find((t) => t.id === id);
+  function textOn(hex) {
+    const h = (hex || '#888888').replace('#', ''); const n = parseInt(h.length === 3 ? h.replace(/./g, '$&$&') : h, 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#111' : '#fff';
+  }
+  function crest(t, size = 28) {
+    if (!t) return `<span class="crest fb" style="width:${size}px;height:${size}px"></span>`;
+    if (t.crest) return `<span class="crest" style="width:${size}px;height:${size}px"><img src="${esc(t.crest)}" alt=""></span>`;
+    return `<span class="crest fb" style="width:${size}px;height:${size}px;background:${esc(t.color)};color:${textOn(t.color)};font-size:${Math.round(size * 0.32)}px">${esc(t.short)}</span>`;
+  }
+  const d2 = (iso) => { const [, m, d] = iso.split('-'); return `${d}/${m}`; };
+  function dateLabel(r) {
+    if (!r.dates.length) return '—';
+    const a = r.dates[0], b = r.dates[r.dates.length - 1];
+    if (a === b) return d2(a);
+    return a.slice(5, 7) === b.slice(5, 7) ? `${a.slice(8)}–${d2(b)}` : `${d2(a)}–${d2(b)}`;
+  }
+  const getProj = (w) => (r) => (S.projections[w] || {})[r.n] || null;
+  const getReal = (r) => C.resOf(r.real);
+  const years = () => { const out = []; for (let y = S.settings.history.from; y <= S.settings.history.to; y++) if (H && H[y]) out.push(y); return out; };
+  const whoName = (w) => (w === 'oficial' ? 'Oficial do canal' : w);
+  const allWho = () => ['oficial', ...S.settings.presenters];
+  const lastReal = () => S.rounds.reduce((a, r) => (r.real ? r.n : a), 0);
+  const sign = (x) => (x > 0 ? `+${x}` : x < 0 ? `−${-x}` : '=');
+  const zoneColor = (p) => (p === 1 ? '#FFD23F' : p <= 4 ? '#34C77B' : p <= 6 ? '#9AD94F' : p <= 12 ? '#F29B38' : p <= 16 ? '#C9702F' : '#EF5257');
+
+  // ---------- palco 1920x1080 ----------
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    const st = $('#stage');
+    st.style.transform = `scale(${s})`;
+    st.style.left = `${(innerWidth - 1920 * s) / 2}px`;
+    st.style.top = `${(innerHeight - 1080 * s) / 2}px`;
+  }
+  addEventListener('resize', () => { fit(); if (view === 'proj') sizeRows(); });
+
+  // ---------- render ----------
+  const TABS = [['proj', 'Projeção'], ['acomp', 'Acompanhamento'], ['cal', 'Calendário'], ['casa', 'Casa x fora'], ['apres', 'Apresentadores']];
+  function render() {
+    if (!allWho().includes(who)) who = 'oficial';
+    const [t1, ...rest] = (S.settings.title || 'Projeção | Brasileirão 2027').split('|');
+    $('#title').innerHTML = rest.length ? `<span class="t1">${esc(t1.trim())}</span><span class="tsep">|</span>${esc(rest.join('|').trim())}` : `<span class="t1">${esc(t1)}</span>`;
+    $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${view === k ? 'on' : ''}" data-view="${k}">${n}</button>`).join('') +
+      `<button class="icon ${view === 'cfg' ? 'on' : ''}" data-view="cfg" title="Configurações">${ICON.gear}</button>`;
+    document.body.classList.toggle('wide', view === 'cfg');
+    if (sel === null) sel = defaultSel();
+    ({ proj: renderProj, acomp: renderAcomp, cal: renderCal, casa: renderCasa, apres: renderApres, cfg: renderCfg })[view]();
+    if (view !== 'cfg') renderPanel();
+  }
+  function defaultSel() {
+    const lr = lastReal(); if (lr) return lr;
+    const p = S.projections[who] || {}; const ks = Object.keys(p).map(Number);
+    return ks.length ? Math.max(...ks) : 1;
+  }
+
+  function whoBar(extra = '') {
+    return `<div class="whobar">${allWho().map((w) => `<button class="chip ${w === who ? 'on' : ''}" data-who="${esc(w)}">${esc(whoName(w))}</button>`).join('')}${extra}</div>`;
+  }
+
+  // ---------- Projeção ----------
+  function gapsForRounds() {
+    const kinds = S.settings.eventKinds || {};
+    const evs = S.events.filter((e) => kinds[e.kind] !== false).slice().sort((a, b) => a.start.localeCompare(b.start));
+    const rs = S.rounds;
+    const before = rs.map(() => []); const after = [];
+    evs.forEach((e) => {
+      const i = rs.findIndex((r) => r.dates[0] && e.start <= r.dates[0]);
+      if (i === -1) after.push(e); else before[i].push(e);
+    });
+    return { before, after };
+  }
+  function gapLabel(list) {
+    const groups = [];
+    list.forEach((e) => { const g = groups.find((x) => x.kind === e.kind); g ? g.items.push(e) : groups.push({ kind: e.kind, items: [e] }); });
+    return groups.map((g) => {
+      const col = `var(--${g.kind})`;
+      if (g.items.length === 1) return `<i style="color:${col}">${esc(g.items[0].label)}</i>`;
+      const pre = KIND_NAME[g.kind] || g.kind;
+      const parts = g.items.map((e) => e.label.replace(new RegExp('^' + pre + '\\s*·\\s*'), ''));
+      return `<i style="color:${col}">${esc(pre)}: ${esc(parts.join(', '))}</i>`;
+    }).join(' &nbsp;·&nbsp; ');
+  }
+  function rowHTML(r) {
+    const t = team(r.opp), v = (S.projections[who] || {})[r.n] || null;
+    const realV = getReal(r);
+    let right = `<button class="vbtn ${v || ''}" data-tog="${r.n}">${v || '–'}</button>`;
+    if (r.real) {
+      const sc = r.home ? `${r.real.gf}–${r.real.ga}` : `${r.real.ga}–${r.real.gf}`;
+      right = `<span class="rcell"><button class="vbtn small ${v || ''}" data-tog="${r.n}" title="Projeção">${v || '–'}</button><span class="real ${realV}">${sc}</span><span class="hit ${v ? (v === realV ? 'ok' : 'no') : ''}">${v ? (v === realV ? '✓' : '✗') : ''}</span></span>`;
+    }
+    return `<div class="rw ${sel === r.n ? 'sel' : ''}" data-sel="${r.n}">
+      <span class="n">R${r.n}</span>
+      <span class="dt"><b>${dateLabel(r)}</b><small class="${r.week}">${r.week === 'fds' ? 'fim de semana' : 'meio de semana'}</small></span>
+      ${crest(t, 28)}
+      <span class="op">${esc(t ? t.name : '?')}<span class="${r.home ? 'casa' : ''}">${r.home ? 'casa' : 'fora'}</span></span>
+      ${right}</div>`;
+  }
+  function renderProj() {
+    const P = getProj(who);
+    const lr = lastReal();
+    let sum;
+    if (lr) {
+      const played = S.rounds.filter((r) => r.real);
+      const real = C.summary(played, getReal), proj = C.summary(played, P);
+      const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length;
+      const d = real.pts - proj.pts;
+      sum = `<div class="sumbar">Real <b class="big">${real.pts} pts</b> <span>projetado até aqui <b>${proj.pts}</b> <span class="${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${sign(d)}</span></span><span>acertos <b>${hits}/${played.length}</b></span></div>`;
+    } else {
+      const s = C.summary(S.rounds, P);
+      sum = `<div class="sumbar"><b class="big">${s.pts} pts</b><span><b>${s.V}</b>V <b>${s.E}</b>E <b>${s.D}</b>D</span><span><b>${s.pct}%</b></span><span>casa <b>${s.home.pts}</b> · fora <b>${s.away.pts}</b></span><span>${s.n}/38</span></div>`;
+    }
+    const { before, after } = gapsForRounds();
+    const blocks = C.makeBlocks(S.settings.blocks, S.rounds).map((b) => C.blockCompare(b, S.rounds, P));
+    const col = (a, b, label) => {
+      let h = '';
+      for (let i = a; i < b; i++) {
+        const r = S.rounds[i];
+        if (before[i].length) h += `<div class="sep" title="${esc(before[i].map((e) => e.label).join(' · '))}"><span class="tx">${gapLabel(before[i])}</span></div>`;
+        h += rowHTML(r);
+        const bk = blocks.find((x) => x.to === r.n && x.played > 0);
+        if (bk) h += `<div class="blk">${esc(bk.label)}: previsto <b>${bk.proj}</b> · feito <b>${bk.real}</b> <span class="${bk.diff > 0 ? 'pos' : bk.diff < 0 ? 'neg' : 'eq'}">${sign(bk.diff)}</span>${bk.played < bk.total ? `<span class="eq">(${bk.played} de ${bk.total})</span>` : ''}</div>`;
+      }
+      if (b === 38 && after.length) h += `<div class="sep"><span class="tx">${gapLabel(after)}</span></div>`;
+      const s = C.summary(S.rounds.slice(a, b), P);
+      return `<div class="turn"><div class="turn-h">${label}<span>${s.pts} pts${s.open ? ` · ${s.open} em aberto` : ''}</span></div><div class="rows">${h}</div></div>`;
+    };
+    $('#main').innerHTML = whoBar(sum) + `<div class="turns">${col(0, 19, '1º turno')}${col(19, 38, '2º turno')}</div>`;
+    sizeRows();
+  }
+  // Ajusta a altura das linhas para as 19 rodadas + separadores caberem sem rolagem
+  function sizeRows() {
+    $$('.turn .rows').forEach((box) => {
+      const n = $$('.rw', box).length, m = $$('.sep,.blk', box).length;
+      const H = box.clientHeight;
+      const sh = Math.max(16, Math.min(22, (H * 0.16) / Math.max(m, 1)));
+      const rh = Math.max(24, Math.min(40, (H - m * sh) / n));
+      box.style.setProperty('--rh', rh + 'px');
+      box.style.setProperty('--sh', sh + 'px');
+    });
+  }
+
+  // ---------- Painel de curiosidades (embaixo da câmera) ----------
+  function renderPanel() {
+    const P = $('#panel'), k = sel;
+    const r = S.rounds[k - 1];
+    const lr = lastReal();
+    const head = `<div class="pn-round"><button class="nav" data-nav="-1">‹</button><div class="ttl">Depois da <span>${k}ª rodada</span></div><button class="nav" data-nav="1">›</button></div>`;
+    if (!H) { P.innerHTML = head + '<div class="pn-txt">Carregando Brasileirões anteriores…</div>'; return; }
+    const ys = years();
+    if (lr && k <= lr) {
+      const real = C.cumulative(S.rounds, getReal)[k - 1] || 0;
+      const proj = C.cumulative(S.rounds, getProj(who))[k - 1] || 0;
+      const cur = C.curiosity(H, ys, k, real);
+      const d = real - proj;
+      P.innerHTML = head + `
+        <div class="pn-big"><b>${real} pts</b><span>reais · projeção ${esc(whoName(who))}: ${proj} <span style="color:${d > 0 ? 'var(--V)' : d < 0 ? 'var(--D)' : 'var(--muted)'}">${sign(d)}</span></span></div>
+        ${miniLine(k)}
+        <div class="pn-txt">Com ${real} pts na R${k}, o Galo estaria, em média, em <b class="y">${cur.median}º</b> (entre ${cur.q1}º e ${cur.q3}º).</div>
+        <div class="pn-list">
+          <div>Ritmo real para 38 jogos<b>${Math.round((real / k) * 38)} pts</b></div>
+          <div>Melhor que campanhas do Galo nesta rodada<b>${cur.galoWorse} de ${cur.galoTotal}</b></div>
+          ${presLeader(k)}
+        </div>`;
+      return;
+    }
+    const cum = C.cumulative(S.rounds, getProj(who));
+    const pts = cum[k - 1] || 0;
+    const s = C.summary(S.rounds.slice(0, k), getProj(who));
+    const cur = C.curiosity(H, ys, k, pts);
+    const bars = cur.rows.map((x) => `<i class="${x.year === 2021 ? 'galo21' : ''}" title="${x.year}: ${x.pos}º" style="height:${((21 - x.pos) / 20) * 100}%;background:${zoneColor(x.pos)}"></i>`).join('');
+    const y21 = cur.rows.find((x) => x.year === 2021);
+    let finalTxt = '';
+    if (k === 38) {
+      const c = cur.rows.reduce((a, x) => { if (x.pos === 1) a.t++; if (x.pos <= 4) a.g4++; if (x.pos <= 6) a.g6++; if (x.pos >= 17) a.z++; return a; }, { t: 0, g4: 0, g6: 0, z: 0 });
+      finalTxt = `<div>Seria campeão em<b>${c.t} de ${cur.rows.length} anos</b></div><div>Ficaria no G4 em<b>${c.g4} anos</b></div><div>Ficaria no G6 em<b>${c.g6} anos</b></div>`;
+    }
+    P.innerHTML = head + `
+      <div class="pn-big"><b>${pts} pts</b><span>${s.V}V ${s.E}E ${s.D}D${s.open ? ` · ${s.open} em aberto` : ''}</span></div>
+      <div class="pn-txt">Com ${pts} pts na R${k}, o Galo estaria em…</div>
+      <div class="yb">${bars}</div>
+      <div class="yb-lab"><span>${ys[0]}</span><span>${ys[ys.length - 1]}</span></div>
+      <div class="zone-legend"><span><i style="background:#FFD23F"></i>líder</span><span><i style="background:#34C77B"></i>G4</span><span><i style="background:#9AD94F"></i>G6</span><span><i style="background:#F29B38"></i>meio</span><span><i style="background:#EF5257"></i>Z4</span></div>
+      <div class="pn-list">
+        <div>Posição mais comum<b>${cur.q1 === cur.q3 ? `${cur.median}º` : `${cur.q1}º a ${cur.q3}º`}</b></div>
+        ${finalTxt || `<div>Líder na R${k} costuma ter<b>${cur.leaderMin}–${cur.leaderMax} pts</b></div>`}
+        <div>Melhor que campanhas do Galo na R${k}<b>${cur.galoWorse} de ${cur.galoTotal}</b></div>
+        ${y21 && y21.galo !== null ? `<div>Galo campeão de 2021 tinha<b>${y21.galo} pts</b></div>` : cur.galoBest ? `<div>Melhor Galo na R${k}<b>${cur.galoBest.year}: ${cur.galoBest.galo} pts</b></div>` : ''}
+      </div>`;
+  }
+  function presLeader(k) {
+    const played = S.rounds.filter((r) => r.real && r.n <= k);
+    if (!played.length) return '';
+    const rank = allWho().map((w) => ({ w, hits: played.filter((r) => getProj(w)(r) === getReal(r)).length })).sort((a, b) => b.hits - a.hits);
+    return `<div>Quem mais acertou<b>${esc(whoName(rank[0].w))} ${rank[0].hits}/${played.length}</b></div>`;
+  }
+  function miniLine(k) {
+    const W = 470, Hh = 120;
+    const real = C.cumulative(S.rounds, getReal), proj = C.cumulative(S.rounds, getProj(who));
+    const max = Math.max(10, ...real.filter((x) => x !== null), ...proj.filter((x) => x !== null));
+    const x = (i) => (i / 37) * W, y = (v) => Hh - (v / max) * (Hh - 6) - 3;
+    const lr = lastReal();
+    const path = (a, lim) => a.map((v, i) => (v === null || i >= lim ? '' : `${i && a[i - 1] !== null ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join(' ');
+    return `<svg width="${W}" height="${Hh}"><line x1="${x(k - 1)}" x2="${x(k - 1)}" y1="0" y2="${Hh}" stroke="#34343E" stroke-dasharray="3 4"/>
+      <path d="${path(proj, 38)}" fill="none" stroke="#9C9CA6" stroke-width="2.5" stroke-dasharray="7 5"/>
+      <path d="${path(real, lr)}" fill="none" stroke="#FFD23F" stroke-width="4" stroke-linejoin="round"/></svg>
+      <div class="zone-legend"><span><i style="background:#FFD23F"></i>real</span><span><i style="background:#9C9CA6"></i>projeção ${esc(whoName(who))}</span></div>`;
+  }
+
+  // ---------- Acompanhamento ----------
+  const PRES_COLORS = ['#5EC8F2', '#F28DB2', '#9AD94F', '#F29B38', '#C9A2FF', '#5ED6B6', '#F5C542'];
+  function renderAcomp() {
+    const P = getProj(who), lr = lastReal();
+    const played = S.rounds.filter((r) => r.real);
+    const real = C.summary(played, getReal), proj = C.summary(played, P), projAll = C.summary(S.rounds, P);
+    const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length;
+    const d = real.pts - proj.pts;
+    const stats = `<div class="stat-row">
+      <div class="stat y"><span>Pontos reais</span><b>${lr ? real.pts : '—'}</b><small>${lr ? `até a R${lr} · ${real.V}V ${real.E}E ${real.D}D` : 'nenhum jogo ainda'}</small></div>
+      <div class="stat"><span>Projetado até aqui</span><b>${lr ? proj.pts : '—'}</b><small>${esc(whoName(who))} · ${projAll.pts} pts nos 38 jogos</small></div>
+      <div class="stat ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}"><span>Diferença</span><b>${lr ? sign(d) : '—'}</b><small>${lr ? (d > 0 ? 'acima da projeção' : d < 0 ? 'abaixo da projeção' : 'igual à projeção') : ''}</small></div>
+      <div class="stat"><span>Acertos</span><b>${lr ? `${hits}/${played.length}` : '—'}</b><small>${lr ? `${Math.round((hits / Math.max(1, played.length)) * 100)}% dos jogos` : ''}</small></div></div>`;
+    const blocks = C.makeBlocks(S.settings.blocks, S.rounds).map((b) => C.blockCompare(b, S.rounds, P));
+    const rowsB = blocks.map((b) => `<tr><td>${esc(b.label)}</td><td class="num">${b.played}/${b.total}</td><td class="num">${b.projAll}</td><td class="num">${b.played ? b.proj : '—'}</td><td class="num">${b.played ? b.real : '—'}</td><td class="num ${b.diff > 0 ? 'pos' : b.diff < 0 ? 'neg' : ''}">${b.played ? sign(b.diff) : ''}</td><td class="num">${b.played ? `${b.hits}/${b.played}` : ''}</td></tr>`).join('');
+    $('#main').innerHTML = whoBar() + stats + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px">
+      <div class="card" style="display:flex;flex-direction:column"><h3>Pontos acumulados · real x projeções</h3><div id="bigchart" style="flex:1;min-height:0"></div></div>
+      <div class="card" style="overflow:hidden"><h3>Blocos</h3><table class="tb"><thead><tr><th>Bloco</th><th class="num">Jogos</th><th class="num">Proj. total</th><th class="num">Proj.</th><th class="num">Feito</th><th class="num">Dif.</th><th class="num">Acertos</th></tr></thead><tbody>${rowsB}</tbody></table>
+      <div class="hint" style="margin-top:8px">“Proj.” e “Feito” contam só os jogos do bloco que já aconteceram. Tamanho dos blocos: Configurações.</div></div></div>`;
+    drawBig();
+  }
+  function drawBig() {
+    const box = $('#bigchart'); if (!box || !H) return;
+    const W = box.clientWidth, Hh = box.clientHeight, pl = 44, pr = 120, pt = 10, pb = 30;
+    const cut = C.cutLines(H, years());
+    const series = [];
+    const lr = lastReal();
+    const trunc = (w) => { const P = getProj(w), c = C.cumulative(S.rounds, P); let last = -1; S.rounds.forEach((r, i) => { if (P(r)) last = i; }); return c.map((v, i) => (i > last ? null : v)); };
+    allWho().forEach((w, i) => series.push({ w, data: trunc(w), color: w === 'oficial' ? '#FFFFFF' : PRES_COLORS[(i - 1) % PRES_COLORS.length], dash: w === 'oficial' ? '9 6' : '4 5', width: w === who ? 3.5 : 2, op: w === who || w === 'oficial' ? 1 : 0.55 }));
+    const realC = C.cumulative(S.rounds, getReal);
+    const max = Math.max(90, ...cut.leader);
+    const x = (i) => pl + (i / 37) * (W - pl - pr), y = (v) => pt + (1 - v / max) * (Hh - pt - pb);
+    const line = (a, lim = 38) => a.map((v, i) => (v === null || v === undefined || i >= lim ? '' : `${i && a[i - 1] !== null && a[i - 1] !== undefined ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`)).join(' ');
+    const area = (top, bot) => `M${top.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' L')} L${bot.map((v, i) => `${x(37 - i).toFixed(1)},${y(bot[37 - i]).toFixed(1)}`).join(' L')} Z`;
+    const zero = Array(38).fill(0);
+    let g = '';
+    for (let v = 0; v <= max; v += 10) g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#202027"/><text x="${pl - 8}" y="${y(v) + 4}" text-anchor="end" fill="#63636D" font-size="12">${v}</text>`;
+    for (let i = 0; i < 38; i += 1) if ((i + 1) % 5 === 0 || i === 0) g += `<text x="${x(i)}" y="${Hh - 8}" text-anchor="middle" fill="#63636D" font-size="12">R${i + 1}</text>`;
+    const lab = (arr, txt, col) => `<text x="${W - pr + 8}" y="${y(arr[37]) + 4}" fill="${col}" font-size="13" font-weight="700">${txt}</text>`;
+    const zones = `<path d="${area(cut.leader, cut.g4)}" fill="#FFD23F" opacity=".07"/><path d="${area(cut.g4, cut.g6)}" fill="#34C77B" opacity=".08"/><path d="${area(cut.z4, zero)}" fill="#EF5257" opacity=".07"/>
+      <path d="${line(cut.leader)}" fill="none" stroke="#FFD23F" stroke-width="1.2" opacity=".5"/><path d="${line(cut.g4)}" fill="none" stroke="#34C77B" stroke-width="1.2" opacity=".6"/><path d="${line(cut.g6)}" fill="none" stroke="#9AD94F" stroke-width="1.2" opacity=".5"/><path d="${line(cut.z4)}" fill="none" stroke="#EF5257" stroke-width="1.2" opacity=".6"/>
+      ${lab(cut.leader, `líder (média) ${Math.round(cut.leader[37])}`, '#FFD23F')}${lab(cut.g4, `4º ${Math.round(cut.g4[37])}`, '#34C77B')}${lab(cut.g6, `6º ${Math.round(cut.g6[37])}`, '#9AD94F')}${lab(cut.z4, `17º ${Math.round(cut.z4[37])}`, '#EF5257')}`;
+    const lines = series.map((s) => `<path d="${line(s.data)}" fill="none" stroke="${s.color}" stroke-width="${s.width}" stroke-dasharray="${s.dash}" opacity="${s.op}"/>`).join('');
+    const realL = lr ? `<path d="${line(realC, lr)}" fill="none" stroke="#FFD23F" stroke-width="5" stroke-linejoin="round"/><circle cx="${x(lr - 1)}" cy="${y(realC[lr - 1])}" r="6" fill="#FFD23F"/>` : '';
+    const legend = series.map((s) => `<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px;opacity:${s.op}"><i style="width:18px;height:3px;background:${s.color};display:inline-block"></i>${esc(whoName(s.w))}</span>`).join('') + (lr ? '<span style="display:inline-flex;align-items:center;gap:6px"><i style="width:18px;height:5px;background:#FFD23F;display:inline-block"></i>real</span>' : '');
+    box.innerHTML = `<svg width="${W}" height="${Hh - 24}" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none">${g}${zones}${lines}${realL}</svg><div class="hint" style="font-weight:700">${legend}</div>`;
+  }
+
+  // ---------- Calendário ----------
+  function renderCal() {
+    $('#main').innerHTML = whoBar('<span class="hint" style="margin-left:auto">Bolinhas do Brasileirão na cor da projeção selecionada · clique numa rodada para ver as curiosidades</span>') +
+      `<div class="card cal" id="calbox"></div><div class="card" id="busy" style="flex:none"></div>`;
+    const box = $('#calbox');
+    const W = box.clientWidth - 36, Hh = box.clientHeight - 32;
+    const t0 = Date.UTC(2027, 0, 1), t1 = Date.UTC(2027, 11, 31);
+    const X = (iso) => 120 + ((Date.parse(iso + 'T12:00:00Z') - t0) / (t1 - t0)) * (W - 130);
+    const kinds = S.settings.eventKinds || {};
+    const lanes = [['BRA', 'Brasileirão', '#FFD23F'], ['MIN', 'Mineiro', 'var(--MIN)'], ['CDB', 'Copa do Brasil', 'var(--CDB)'], ['SUL', 'Sul-Americana', 'var(--SUL)']].filter((l) => l[0] === 'BRA' || kinds[l[0]] !== false);
+    const top = 40, lh = (Hh - top - 10) / lanes.length;
+    const LY = (k) => top + lanes.findIndex((l) => l[0] === k) * lh + lh / 2;
+    let svg = '';
+    for (let m = 0; m < 12; m++) {
+      const iso = `2027-${String(m + 1).padStart(2, '0')}-01`, x = X(iso);
+      svg += `<line x1="${x}" x2="${x}" y1="20" y2="${Hh}" stroke="#202027"/><text x="${x + 6}" y="24" fill="#9C9CA6" font-size="15" font-weight="700">${MONTHS[m].toUpperCase()}</text>`;
+    }
+    S.events.filter((e) => e.end && kinds[e.kind] !== false).forEach((e) => {
+      const x1 = X(e.start), x2 = X(e.end);
+      svg += `<rect x="${x1}" y="32" width="${Math.max(3, x2 - x1)}" height="${Hh - 32}" fill="var(--${e.kind})" opacity="${e.kind === 'PAUSA' ? 0.14 : 0.12}"><title>${esc(e.label)}</title></rect>
+        <text x="${(x1 + x2) / 2}" y="${Hh - 6}" text-anchor="middle" fill="var(--${e.kind})" font-size="12.5" font-weight="700">${esc(e.kind === 'PAUSA' ? 'Copa Feminina' : 'Data Fifa')}</text>`;
+    });
+    lanes.forEach(([k, n, c], i) => { svg += `<text x="0" y="${top + i * lh + lh / 2 + 5}" fill="${c}" font-size="15" font-weight="800">${n}</text><line x1="116" x2="${W}" y1="${top + i * lh + lh / 2}" y2="${top + i * lh + lh / 2}" stroke="#26262E"/>`; });
+    S.events.filter((e) => !e.end && kinds[e.kind] !== false && lanes.some((l) => l[0] === e.kind)).forEach((e) => {
+      svg += `<circle cx="${X(e.start)}" cy="${LY(e.kind)}" r="8" fill="var(--${e.kind})"><title>${esc(e.label)} · ${d2(e.start)}</title></circle>`;
+    });
+    const P = getProj(who);
+    S.rounds.forEach((r) => {
+      if (!r.dates[0]) return;
+      const v = r.real ? getReal(r) : P(r);
+      const col = v ? `var(--${v})` : '#34343E';
+      svg += `<g data-sel="${r.n}" style="cursor:pointer"><circle cx="${X(r.dates[0])}" cy="${LY('BRA') + (r.n % 2 ? -12 : 12)}" r="13" fill="${col}" stroke="${sel === r.n ? '#FFD23F' : r.real ? '#fff' : 'none'}" stroke-width="3"><title>R${r.n} · ${esc((team(r.opp) || {}).name || '')} · ${dateLabel(r)}</title></circle>
+        <text x="${X(r.dates[0])}" y="${LY('BRA') + (r.n % 2 ? -12 : 12) + 4.5}" text-anchor="middle" font-size="12" font-weight="800" fill="${v ? '#111' : '#9C9CA6'}" pointer-events="none">${r.n}</text></g>`;
+    });
+    box.innerHTML = `<svg width="${W + 4}" height="${Hh}">${svg}</svg>`;
+    // semanas mais cheias
+    const weekKey = (iso) => { const d = new Date(iso + 'T12:00:00Z'); const day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); return d.toISOString().slice(0, 10); };
+    const wk = {};
+    const addW = (iso, lab) => { const k = weekKey(iso); (wk[k] = wk[k] || []).push(lab); };
+    S.rounds.forEach((r) => r.dates[0] && addW(r.dates[0], `Brasileirão R${r.n}`));
+    S.events.filter((e) => !e.end && ['MIN', 'CDB', 'SUL'].includes(e.kind) && kinds[e.kind] !== false).forEach((e) => addW(e.start, e.label));
+    const busy = Object.entries(wk).filter(([, l]) => l.length >= 3).sort((a, b) => a[0].localeCompare(b[0]));
+    $('#busy').innerHTML = `<h3 style="margin-bottom:6px">Semanas com 3 jogos ou mais <span class="hint">(${busy.length})</span></h3><div style="display:flex;flex-wrap:wrap;gap:8px">${busy.map(([k, l]) => `<span style="background:var(--panel-2);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600"><b style="color:var(--yellow)">sem. de ${d2(k)}</b> · ${esc(l.join(' · '))}</span>`).join('') || '<span class="hint">Nenhuma.</span>'}</div>`;
+  }
+
+  // ---------- Casa x fora ----------
+  function renderCasa() {
+    const P = getProj(who), s = C.summary(S.rounds, P);
+    const played = S.rounds.filter((r) => r.real), rs = C.summary(played, getReal);
+    const side = (home) => {
+      const o = home ? s.home : s.away, rr = home ? rs.home : rs.away;
+      const list = S.rounds.filter((r) => r.home === home);
+      const tot = list.length;
+      const ved = ['V', 'E', 'D'].map((k) => (o[k] ? `<i style="flex:${o[k]};background:var(--${k})">${o[k]}${k}</i>` : '')).join('');
+      return `<div class="ha-side card">
+        <h2>${home ? 'Casa' : 'Fora'}<span>${tot} jogos</span></h2>
+        <div class="stat-row" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat y"><span>Pontos projetados</span><b>${o.pts}</b><small>de ${tot * 3} possíveis</small></div>
+          <div class="stat"><span>Aproveitamento</span><b>${o.pct}%</b><small>${o.n}/${tot} definidos</small></div>
+          <div class="stat"><span>Real</span><b>${rr.n ? rr.pts : '—'}</b><small>${rr.n ? `${rr.n} jogos · ${rr.pct}%` : 'nenhum jogo ainda'}</small></div>
+        </div>
+        <div class="vedbar">${ved || '<i style="flex:1;color:var(--dim)">nada projetado</i>'}</div>
+        <div class="ha-games">${list.map((r) => { const v = r.real ? getReal(r) : P(r); const t = team(r.opp); return `<div class="ha-g ${v || ''}" data-sel="${r.n}">${crest(t, 34)}<b>${esc(t ? t.short : '')}</b><small>R${r.n} · ${r.dates[0] ? d2(r.dates[0]) : ''}${r.real ? ` · ${r.home ? `${r.real.gf}–${r.real.ga}` : `${r.real.ga}–${r.real.gf}`}` : ''}</small></div>`; }).join('')}</div>
+      </div>`;
+    };
+    $('#main').innerHTML = whoBar() + `<div class="ha">${side(true)}${side(false)}</div>`;
+  }
+
+  // ---------- Apresentadores ----------
+  function renderApres() {
+    const played = S.rounds.filter((r) => r.real);
+    const rows = allWho().map((w) => {
+      const P = getProj(w), s = C.summary(S.rounds, P);
+      const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length;
+      let fin = '—';
+      if (H && s.n === 38) { const c = C.curiosity(H, years(), 38, s.pts); fin = `${c.median}º`; }
+      return `<tr class="${w === who ? 'sel' : ''}"><td style="font-weight:800${w === 'oficial' ? ';color:var(--yellow)' : ''}">${esc(whoName(w))}</td><td class="num">${s.pts}</td><td class="num">${s.V}-${s.E}-${s.D}</td><td class="num">${s.pct}%</td><td class="num">${s.home.pts}</td><td class="num">${s.away.pts}</td><td class="num">${s.n}/38</td><td class="num">${fin}</td><td class="num">${played.length ? `${hits}/${played.length}` : '—'}</td></tr>`;
+    }).join('');
+    const ws = allWho();
+    const cols = 38;
+    let grid = `<div class="pres-grid" style="grid-template-columns:150px repeat(${cols},minmax(0,1fr))"><span></span>`;
+    for (let n = 1; n <= 38; n++) grid += `<span class="ph">${n}</span>`;
+    const dis = {};
+    S.rounds.forEach((r) => { const vals = ws.map((w) => getProj(w)(r)).filter(Boolean); dis[r.n] = new Set(vals).size > 1; });
+    if (played.length) {
+      grid += `<span class="nm">Real</span>`;
+      S.rounds.forEach((r) => { const v = getReal(r); grid += `<span class="c ${v || ''} ${v ? 'real' : ''}">${v || ''}</span>`; });
+    }
+    ws.forEach((w) => {
+      grid += `<span class="nm" ${w === 'oficial' ? 'style="color:var(--yellow)"' : ''}>${esc(whoName(w))}</span>`;
+      S.rounds.forEach((r) => { const v = getProj(w)(r); grid += `<span class="c ${v || ''}" ${dis[r.n] && v ? 'style="outline:2px solid rgba(255,210,63,.55);outline-offset:-2px"' : ''}>${v || ''}</span>`; });
+    });
+    grid += '</div>';
+    const nd = Object.values(dis).filter(Boolean).length;
+    $('#main').innerHTML = `<div class="card"><table class="tb"><thead><tr><th>Projeção</th><th class="num">Pontos</th><th class="num">V-E-D</th><th class="num">%</th><th class="num">Casa</th><th class="num">Fora</th><th class="num">Definidos</th><th class="num">Posição final*</th><th class="num">Acertos</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="hint" style="margin-top:6px">* posição mais provável com essa pontuação nos Brasileirões de ${S.settings.history.from} a ${S.settings.history.to}, quando os 38 jogos estão definidos.</div></div>
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:10px"><h3 style="margin:0">Jogo a jogo <span class="hint">· contorno amarelo = eles discordam (${nd} jogos)</span></h3>${grid}</div>`;
+  }
+
+  // ---------- Configurações ----------
+  function renderCfg() {
+    const opts = S.teams.filter((t) => t.id !== S.settings.galoId).map((t) => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+    const rr = S.rounds.map((r) => `<span style="font-weight:800;color:var(--muted)">R${r.n}</span>
+      <select data-r="${r.n}" data-f="home"><option value="1" ${r.home ? 'selected' : ''}>Casa</option><option value="0" ${r.home ? '' : 'selected'}>Fora</option></select>
+      <select data-r="${r.n}" data-f="opp">${opts.replace(`value="${r.opp}"`, `value="${r.opp}" selected`)}</select>
+      <input type="text" data-r="${r.n}" data-f="dates" value="${esc(r.dates.map(d2).join(', '))}" title="Datas-base, separadas por vírgula (dd/mm)">
+      <input type="time" data-r="${r.n}" data-f="time" value="${esc(r.time || '')}">
+      <span class="cfg-line" style="gap:4px;flex-wrap:nowrap"><input type="number" min="0" data-r="${r.n}" data-f="gf" value="${r.real ? r.real.gf : ''}" placeholder="Galo">x<input type="number" min="0" data-r="${r.n}" data-f="ga" value="${r.real ? r.real.ga : ''}" placeholder="Adv"></span>`).join('');
+    const kindOpts = (k) => Object.keys(KIND_NAME).map((x) => `<option value="${x}" ${x === k ? 'selected' : ''}>${KIND_NAME[x]}</option>`).join('');
+    const evs = S.events.slice().sort((a, b) => a.start.localeCompare(b.start)).map((e) => `<select data-e="${e.id}" data-f="kind">${kindOpts(e.kind)}</select>
+      <input type="text" data-e="${e.id}" data-f="label" value="${esc(e.label)}"><input type="date" data-e="${e.id}" data-f="start" value="${e.start}"><input type="date" data-e="${e.id}" data-f="end" value="${e.end || ''}" title="Fim (só para períodos)">
+      <button class="btn del" data-del-ev="${e.id}" title="Apagar">✕</button>`).join('');
+    const b = S.settings.blocks;
+    $('#main').innerHTML = `<div class="cfg">
+      <div class="cfg-col">
+        <div class="card"><h3>Rodadas do Brasileirão</h3><p class="hint" style="margin:-4px 0 10px">Salva sozinho ao sair do campo. Datas em dd/mm separadas por vírgula. O placar é sempre <b>Galo x adversário</b>; deixe em branco enquanto o jogo não aconteceu.</p>
+          <div class="cfg-rounds"><span class="h">Rod.</span><span class="h">Mando</span><span class="h">Adversário</span><span class="h">Datas-base</span><span class="h">Horário</span><span class="h">Resultado</span>${rr}</div></div>
+      </div>
+      <div class="cfg-col">
+        <div class="card"><h3>Apresentadores</h3><p class="hint" style="margin:-4px 0 10px">Cada um tem a própria projeção. Renomear mantém a projeção; tirar da lista só esconde (não apaga).</p>
+          <div id="pres-list" style="display:flex;flex-direction:column;gap:6px">${S.settings.presenters.map((p) => `<div class="cfg-line"><input type="text" value="${esc(p)}" data-pres="${esc(p)}" style="flex:1"><button class="btn" data-copy="${esc(p)}" title="Começar a partir da oficial">Copiar oficial</button><button class="btn" data-clear="${esc(p)}">Limpar</button><button class="btn del" data-rm-pres="${esc(p)}">✕</button></div>`).join('')}</div>
+          <div class="cfg-line" style="margin-top:8px"><input type="text" id="new-pres" placeholder="Novo apresentador" style="flex:1"><button class="btn y" data-act="add-pres">Adicionar</button></div>
+          <div class="cfg-line" style="margin-top:8px"><button class="btn" data-clear="oficial">Limpar projeção oficial</button></div></div>
+        <div class="card"><h3>Blocos de comparação</h3>
+          <div class="cfg-line"><select id="blk-mode"><option value="size" ${b.mode === 'size' ? 'selected' : ''}>A cada N jogos</option><option value="month" ${b.mode === 'month' ? 'selected' : ''}>Por mês</option><option value="turno" ${b.mode === 'turno' ? 'selected' : ''}>Por turno</option><option value="custom" ${b.mode === 'custom' ? 'selected' : ''}>Personalizado</option></select>
+          <label class="hint">N = <input type="number" id="blk-size" min="2" max="19" value="${b.size}"></label></div>
+          <textarea id="blk-custom" rows="3" placeholder="Um bloco por linha: 1-5 Início&#10;6-9 Antes da Data Fifa" style="width:100%;margin-top:8px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:8px;font-size:14px">${esc((b.custom || []).map((x) => `${x.from}-${x.to} ${x.label || ''}`.trim()).join('\n'))}</textarea>
+          <div class="cfg-line" style="margin-top:8px"><button class="btn y" data-act="save-blocks">Salvar blocos</button></div></div>
+        <div class="card"><h3>Brasileirões para comparar</h3><div class="cfg-line">de <select id="h-from">${Array.from({ length: 21 }, (_, i) => 2006 + i).map((y) => `<option ${y === S.settings.history.from ? 'selected' : ''}>${y}</option>`).join('')}</select> até <select id="h-to">${Array.from({ length: 21 }, (_, i) => 2006 + i).map((y) => `<option ${y === S.settings.history.to ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="btn y" data-act="save-hist">Salvar</button></div>
+          <p class="hint" style="margin:8px 0 0">Tabela rodada a rodada calculada com os resultados de cada Brasileirão (pontos; empate em pontos conta a posição mais alta).</p></div>
+        <div class="card"><h3>Calendário</h3><div class="cfg-line" style="margin-bottom:10px">${Object.keys(KIND_NAME).map((k) => `<label class="kchip"><input type="checkbox" data-kind="${k}" ${S.settings.eventKinds[k] !== false ? 'checked' : ''}><span style="color:var(--${k})">${KIND_NAME[k]}</span></label>`).join('')}</div>
+          <div class="cfg-ev">${evs}</div><div class="cfg-line" style="margin-top:8px"><button class="btn y" data-act="add-ev">Adicionar data</button></div></div>
+        <div class="card"><h3>Times e escudos</h3><div class="cfg-teams">${S.teams.map((t) => `<div class="cfg-team">${crest(t, 30)}<span>${esc(t.name)}</span><label>${t.crest ? 'Trocar' : 'Enviar PNG'}<input type="file" accept="image/png,image/webp,image/svg+xml" data-crest="${t.id}"></label>${t.crest ? `<button class="btn del" data-rm-crest="${t.id}" style="height:26px;padding:0 8px">✕</button>` : ''}</div>`).join('')}</div></div>
+        <div class="card"><h3>Geral</h3><div class="cfg-line"><input type="text" id="title-in" value="${esc(S.settings.title)}" style="flex:1"><button class="btn y" data-act="save-title">Salvar título</button></div>
+          <div class="cfg-line" style="margin-top:10px"><a class="btn" href="/api/export" style="display:inline-flex;align-items:center;text-decoration:none">Baixar backup</a><label class="btn" style="display:inline-flex;align-items:center">Restaurar backup<input type="file" id="imp" accept="application/json" hidden></label><button class="btn del" data-act="logout" style="margin-left:auto">Sair</button></div></div>
+      </div></div>`;
+  }
+  function parseDates(txt) {
+    return String(txt).split(/[,;\s]+/).filter(Boolean).map((p) => { const [d, m] = p.split('/'); return d && m ? `2027-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : null; }).filter(Boolean);
+  }
+
+  // ---------- eventos ----------
+  document.addEventListener('click', async (e) => {
+    const t = e.target;
+    const tg = t.closest('[data-tog]');
+    if (tg) {
+      e.stopPropagation();
+      const n = tg.dataset.tog, cur = (S.projections[who] || {})[n] || null;
+      const next = { null: 'V', V: 'E', E: 'D', D: null }[cur];
+      S.projections[who] = S.projections[who] || {};
+      if (next) S.projections[who][n] = next; else delete S.projections[who][n];
+      sel = +n;
+      render();
+      api(`/api/projections/${encodeURIComponent(who)}/${n}`, { method: 'PUT', body: { value: next } }).catch((err) => toast(err.message));
+      return;
+    }
+    const sv = t.closest('[data-sel]');
+    if (sv) { sel = +sv.dataset.sel; if (view === 'proj') $$('.rw').forEach((r) => r.classList.toggle('sel', +r.dataset.sel === sel)); if (view === 'cal') renderCal(); renderPanel(); return; }
+    const nv = t.closest('[data-nav]');
+    if (nv) { sel = Math.max(1, Math.min(38, sel + +nv.dataset.nav)); if (view === 'proj') $$('.rw').forEach((r) => r.classList.toggle('sel', +r.dataset.sel === sel)); renderPanel(); return; }
+    const vw = t.closest('[data-view]');
+    if (vw) { view = vw.dataset.view; render(); return; }
+    const wh = t.closest('[data-who]');
+    if (wh) { who = wh.dataset.who; render(); return; }
+    const a = t.closest('[data-act]');
+    try {
+      if (t.closest('[data-copy]')) { const p = t.closest('[data-copy]').dataset.copy; if (confirm(`Copiar a projeção oficial para ${p}? A projeção atual de ${p} será substituída.`)) { await api(`/api/projections/${encodeURIComponent(p)}/copy`, { method: 'POST', body: { from: 'oficial' } }); toast('Copiado'); } return; }
+      if (t.closest('[data-clear]')) { const p = t.closest('[data-clear]').dataset.clear; if (confirm(`Apagar todos os V/E/D da projeção ${whoName(p)}?`)) { await api(`/api/projections/${encodeURIComponent(p)}/copy`, { method: 'POST', body: {} }); toast('Projeção limpa'); } return; }
+      if (t.closest('[data-rm-pres]')) { const p = t.closest('[data-rm-pres]').dataset.rmPres; await api('/api/settings', { method: 'PUT', body: { presenters: S.settings.presenters.filter((x) => x !== p) } }); return; }
+      if (t.closest('[data-del-ev]')) { await api(`/api/events-cal/${t.closest('[data-del-ev]').dataset.delEv}`, { method: 'DELETE' }); return; }
+      if (t.closest('[data-rm-crest]')) { await api(`/api/teams/${t.closest('[data-rm-crest]').dataset.rmCrest}/crest`, { method: 'DELETE' }); return; }
+      if (!a) return;
+      const act = a.dataset.act;
+      if (act === 'add-pres') { const v = $('#new-pres').value.trim(); if (v) await api('/api/settings', { method: 'PUT', body: { presenters: [...S.settings.presenters, v] } }); }
+      if (act === 'save-blocks') {
+        const custom = $('#blk-custom').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^(\d+)\s*[-–a]\s*(\d+)\s*(.*)$/); return m ? { from: +m[1], to: +m[2], label: m[3] } : null; }).filter(Boolean);
+        await api('/api/settings', { method: 'PUT', body: { blocks: { mode: $('#blk-mode').value, size: +$('#blk-size').value, custom } } }); toast('Blocos salvos');
+      }
+      if (act === 'save-hist') { await api('/api/settings', { method: 'PUT', body: { history: { from: +$('#h-from').value, to: +$('#h-to').value } } }); toast('Salvo'); }
+      if (act === 'add-ev') await api('/api/events-cal', { method: 'POST', body: { kind: 'OUTRO', label: 'Nova data', start: '2027-01-01' } });
+      if (act === 'save-title') { await api('/api/settings', { method: 'PUT', body: { title: $('#title-in').value } }); toast('Salvo'); }
+      if (act === 'logout') { await api('/api/logout', { method: 'POST' }); location.reload(); }
+    } catch (err) { toast(err.message); }
+  });
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    try {
+      if (t.dataset.r) {
+        const n = t.dataset.r, f = t.dataset.f; let body = {};
+        if (f === 'home') body.home = t.value === '1';
+        else if (f === 'opp') body.opp = t.value;
+        else if (f === 'dates') body.dates = parseDates(t.value);
+        else if (f === 'time') body.time = t.value;
+        else if (f === 'gf' || f === 'ga') {
+          const gf = $(`[data-r="${n}"][data-f="gf"]`).value, ga = $(`[data-r="${n}"][data-f="ga"]`).value;
+          body.real = gf !== '' && ga !== '' ? { gf: +gf, ga: +ga } : null;
+          if ((gf === '') !== (ga === '')) return; // espera os dois campos
+        }
+        await api(`/api/rounds/${n}`, { method: 'PUT', body }); toast(`R${n} salva`); return;
+      }
+      if (t.dataset.e) { await api(`/api/events-cal/${t.dataset.e}`, { method: 'PUT', body: { [t.dataset.f]: t.value || null } }); return; }
+      if (t.dataset.kind) { await api('/api/settings', { method: 'PUT', body: { eventKinds: { [t.dataset.kind]: t.checked } } }); return; }
+      if (t.dataset.pres !== undefined) {
+        const old = t.dataset.pres, nw = t.value.trim();
+        if (!nw || nw === old) return;
+        await api('/api/settings', { method: 'PUT', body: { presenters: S.settings.presenters.map((x) => (x === old ? nw : x)), renames: { [old]: nw } } });
+        if (who === old) who = nw;
+        return;
+      }
+      if (t.dataset.crest) { const fd = new FormData(); fd.append('crest', t.files[0]); await api(`/api/teams/${t.dataset.crest}/crest`, { method: 'POST', body: fd }); toast('Escudo enviado'); return; }
+      if (t.id === 'imp') { const j = JSON.parse(await t.files[0].text()); if (confirm('Substituir tudo pelo backup?')) { await api('/api/import', { method: 'POST', body: j }); toast('Backup restaurado'); } return; }
+    } catch (err) { toast(err.message); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (view === 'cfg' || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { sel = Math.min(38, sel + 1); render(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { sel = Math.max(1, sel - 1); render(); }
+    const map = { v: 'V', e: 'E', d: 'D', '-': null, Backspace: null, '1': 'V', '2': 'E', '3': 'D', '0': null };
+    if (view === 'proj' && Object.prototype.hasOwnProperty.call(map, e.key)) {
+      const v = map[e.key];
+      S.projections[who] = S.projections[who] || {};
+      if (v) S.projections[who][sel] = v; else delete S.projections[who][sel];
+      api(`/api/projections/${encodeURIComponent(who)}/${sel}`, { method: 'PUT', body: { value: v } }).catch((err) => toast(err.message));
+      if (v && sel < 38) sel++;
+      render();
+    }
+  });
+
+  // ---------- carregar / ao vivo ----------
+  let es = null, version = 0;
+  async function load() {
+    const s = await api('/api/state');
+    version = s.version; S = s;
+    if (!H) api('/api/history').then((h) => { H = h; render(); }).catch(() => toast('Não consegui carregar os Brasileirões anteriores'));
+    render();
+  }
+  function listen() {
+    if (es) es.close();
+    es = new EventSource('/api/events');
+    es.addEventListener('update', (ev) => {
+      const v = JSON.parse(ev.data).version;
+      if (v !== version) {
+        const focused = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && view === 'cfg';
+        if (!focused) load(); else version = v;
+      }
+    });
+  }
+  async function boot() {
+    const me = await api('/api/me').catch(() => ({ ok: false }));
+    if (!me.ok) {
+      $('#login').hidden = false;
+      if (me.configured === false) $('#login-err').textContent = 'Configure a variável SITE_PASSWORD no servidor.';
+      $('#login-form').onsubmit = async (e) => {
+        e.preventDefault();
+        try { await api('/api/login', { method: 'POST', body: { password: $('#pw').value } }); $('#login').hidden = true; start(); }
+        catch (err) { $('#login-err').textContent = err.message; }
+      };
+      return;
+    }
+    start();
+  }
+  async function start() {
+    $('#viewport').hidden = false;
+    fit();
+    await load();
+    listen();
+    if (document.fonts) document.fonts.ready.then(() => view === 'proj' && sizeRows());
+  }
+  boot();
+})();

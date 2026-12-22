@@ -1,0 +1,1013 @@
+{
+ "dataRev": 1,
+ "version": 1,
+ "settings": {
+  "title": "Projeção | Brasileirão 2027",
+  "galoId": "atletico-mg",
+  "presenters": [
+   "Frossard",
+   "Lobão",
+   "Bernardo",
+   "Juan"
+  ],
+  "blocks": {
+   "mode": "size",
+   "size": 5,
+   "custom": []
+  },
+  "history": {
+   "from": 2006,
+   "to": 2026
+  },
+  "eventKinds": {
+   "MIN": true,
+   "CDB": true,
+   "SUL": true,
+   "FIFA": true,
+   "PAUSA": true,
+   "OUTRO": true
+  }
+ },
+ "teams": [
+  {
+   "id": "atletico-mg",
+   "name": "Atlético",
+   "short": "CAM",
+   "color": "#111111",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "juventude",
+   "name": "Juventude",
+   "short": "JUV",
+   "color": "#0B7A3B",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "santos",
+   "name": "Santos",
+   "short": "SAN",
+   "color": "#F2F2F2",
+   "color2": "#111111",
+   "crest": null
+  },
+  {
+   "id": "corinthians",
+   "name": "Corinthians",
+   "short": "COR",
+   "color": "#F2F2F2",
+   "color2": "#111111",
+   "crest": null
+  },
+  {
+   "id": "bahia",
+   "name": "Bahia",
+   "short": "BAH",
+   "color": "#1C5BA8",
+   "color2": "#D7262E",
+   "crest": null
+  },
+  {
+   "id": "cruzeiro",
+   "name": "Cruzeiro",
+   "short": "CRU",
+   "color": "#1B3F94",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "gremio",
+   "name": "Grêmio",
+   "short": "GRE",
+   "color": "#0D80BF",
+   "color2": "#111111",
+   "crest": null
+  },
+  {
+   "id": "bragantino",
+   "name": "Red Bull Bragantino",
+   "short": "RBB",
+   "color": "#E5E5E5",
+   "color2": "#D2102B",
+   "crest": null
+  },
+  {
+   "id": "fluminense",
+   "name": "Fluminense",
+   "short": "FLU",
+   "color": "#7A1E36",
+   "color2": "#0A6B3B",
+   "crest": null
+  },
+  {
+   "id": "vitoria",
+   "name": "Vitória",
+   "short": "VIT",
+   "color": "#D2102B",
+   "color2": "#111111",
+   "crest": null
+  },
+  {
+   "id": "coritiba",
+   "name": "Coritiba",
+   "short": "CFC",
+   "color": "#0B6B3A",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "vasco",
+   "name": "Vasco",
+   "short": "VAS",
+   "color": "#111111",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "vila-nova",
+   "name": "Vila Nova",
+   "short": "VIL",
+   "color": "#D2102B",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "palmeiras",
+   "name": "Palmeiras",
+   "short": "PAL",
+   "color": "#0B6B3A",
+   "color2": "#FFFFFF",
+   "crest": null
+  },
+  {
+   "id": "mirassol",
+   "name": "Mirassol",
+   "short": "MIR",
+   "color": "#F5C400",
+   "color2": "#0B6B3A",
+   "crest": null
+  },
+  {
+   "id": "athletico-pr",
+   "name": "Athletico-PR",
+   "short": "CAP",
+   "color": "#C8102E",
+   "color2": "#111111",
+   "crest": null
+  },
+  {
+   "id": "sao-paulo",
+   "name": "São Paulo",
+   "short": "SAO",
+   "color": "#F2F2F2",
+   "color2": "#D2102B",
+   "crest": null
+  },
+  {
+   "id": "novorizontino",
+   "name": "Novorizontino",
+   "short": "NOV",
+   "color": "#F5C400",
+   "color2": "#111111",
+   "crest": null
+  },
+  {
+   "id": "fortaleza",
+   "name": "Fortaleza",
+   "short": "FOR",
+   "color": "#1B3F94",
+   "color2": "#D2102B",
+   "crest": null
+  },
+  {
+   "id": "flamengo",
+   "name": "Flamengo",
+   "short": "FLA",
+   "color": "#C8102E",
+   "color2": "#111111",
+   "crest": null
+  }
+ ],
+ "rounds": [
+  {
+   "n": 1,
+   "home": true,
+   "opp": "juventude",
+   "dates": [
+    "2027-01-27",
+    "2027-01-28"
+   ],
+   "dateLabel": "27/01 ou 28/01",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 2,
+   "home": false,
+   "opp": "santos",
+   "dates": [
+    "2027-02-03",
+    "2027-02-04"
+   ],
+   "dateLabel": "03/02 ou 04/02",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 3,
+   "home": true,
+   "opp": "corinthians",
+   "dates": [
+    "2027-02-10",
+    "2027-02-11"
+   ],
+   "dateLabel": "10/02 ou 11/02",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 4,
+   "home": false,
+   "opp": "bahia",
+   "dates": [
+    "2027-02-17",
+    "2027-02-18"
+   ],
+   "dateLabel": "17/02 ou 18/02",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 5,
+   "home": true,
+   "opp": "cruzeiro",
+   "dates": [
+    "2027-03-10",
+    "2027-03-11"
+   ],
+   "dateLabel": "10/03 ou 11/03",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 6,
+   "home": false,
+   "opp": "gremio",
+   "dates": [
+    "2027-03-13",
+    "2027-03-14",
+    "2027-03-15"
+   ],
+   "dateLabel": "13/03 ou 14/03 ou 15/03",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 7,
+   "home": true,
+   "opp": "bragantino",
+   "dates": [
+    "2027-03-20",
+    "2027-03-21"
+   ],
+   "dateLabel": "20/03 ou 21/03",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 8,
+   "home": false,
+   "opp": "fluminense",
+   "dates": [
+    "2027-03-31",
+    "2027-04-01"
+   ],
+   "dateLabel": "01/04 ou 31/03",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 9,
+   "home": true,
+   "opp": "vitoria",
+   "dates": [
+    "2027-04-03",
+    "2027-04-04",
+    "2027-04-05"
+   ],
+   "dateLabel": "03/04 ou 04/04 ou 05/04",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 10,
+   "home": true,
+   "opp": "coritiba",
+   "dates": [
+    "2027-04-10",
+    "2027-04-11",
+    "2027-04-12"
+   ],
+   "dateLabel": "10/04 ou 11/04 ou 12/04",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 11,
+   "home": false,
+   "opp": "vasco",
+   "dates": [
+    "2027-04-17",
+    "2027-04-18",
+    "2027-04-19"
+   ],
+   "dateLabel": "17/04 ou 18/04 ou 19/04",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 12,
+   "home": true,
+   "opp": "vila-nova",
+   "dates": [
+    "2027-04-24",
+    "2027-04-25",
+    "2027-04-26"
+   ],
+   "dateLabel": "24/04 ou 25/04 ou 26/04",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 13,
+   "home": false,
+   "opp": "palmeiras",
+   "dates": [
+    "2027-05-01",
+    "2027-05-02",
+    "2027-05-03"
+   ],
+   "dateLabel": "01/05 ou 02/05 ou 03/05",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 14,
+   "home": true,
+   "opp": "mirassol",
+   "dates": [
+    "2027-05-08",
+    "2027-05-09",
+    "2027-05-10"
+   ],
+   "dateLabel": "08/05 ou 09/05 ou 10/05",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 15,
+   "home": false,
+   "opp": "athletico-pr",
+   "dates": [
+    "2027-05-15",
+    "2027-05-16",
+    "2027-05-17"
+   ],
+   "dateLabel": "15/05 ou 16/05 ou 17/05",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 16,
+   "home": true,
+   "opp": "sao-paulo",
+   "dates": [
+    "2027-05-22",
+    "2027-05-23",
+    "2027-05-24"
+   ],
+   "dateLabel": "22/05 ou 23/05 ou 24/05",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 17,
+   "home": false,
+   "opp": "novorizontino",
+   "dates": [
+    "2027-05-29",
+    "2027-05-30",
+    "2027-05-31"
+   ],
+   "dateLabel": "29/05 ou 30/05 ou 31/05",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 18,
+   "home": false,
+   "opp": "fortaleza",
+   "dates": [
+    "2027-06-05",
+    "2027-06-06"
+   ],
+   "dateLabel": "05/06 ou 06/06",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 19,
+   "home": true,
+   "opp": "flamengo",
+   "dates": [
+    "2027-06-16",
+    "2027-06-17"
+   ],
+   "dateLabel": "16/06 ou 17/06",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 20,
+   "home": false,
+   "opp": "juventude",
+   "dates": [
+    "2027-07-28",
+    "2027-07-29"
+   ],
+   "dateLabel": "28/07 ou 29/07",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 21,
+   "home": true,
+   "opp": "santos",
+   "dates": [
+    "2027-07-31",
+    "2027-08-01",
+    "2027-08-02"
+   ],
+   "dateLabel": "01/08 ou 02/08 ou 31/07",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 22,
+   "home": false,
+   "opp": "corinthians",
+   "dates": [
+    "2027-08-04",
+    "2027-08-05"
+   ],
+   "dateLabel": "04/08 ou 05/08",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 23,
+   "home": true,
+   "opp": "bahia",
+   "dates": [
+    "2027-08-07",
+    "2027-08-08",
+    "2027-08-09"
+   ],
+   "dateLabel": "07/08 ou 08/08 ou 09/08",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 24,
+   "home": false,
+   "opp": "cruzeiro",
+   "dates": [
+    "2027-08-14",
+    "2027-08-15",
+    "2027-08-16"
+   ],
+   "dateLabel": "14/08 ou 15/08 ou 16/08",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 25,
+   "home": true,
+   "opp": "gremio",
+   "dates": [
+    "2027-08-25",
+    "2027-08-26"
+   ],
+   "dateLabel": "25/08 ou 26/08",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 26,
+   "home": false,
+   "opp": "bragantino",
+   "dates": [
+    "2027-09-01",
+    "2027-09-02"
+   ],
+   "dateLabel": "01/09 ou 02/09",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 27,
+   "home": true,
+   "opp": "fluminense",
+   "dates": [
+    "2027-09-04",
+    "2027-09-05",
+    "2027-09-06"
+   ],
+   "dateLabel": "04/09 ou 05/09 ou 06/09",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 28,
+   "home": false,
+   "opp": "vitoria",
+   "dates": [
+    "2027-09-11",
+    "2027-09-12",
+    "2027-09-13"
+   ],
+   "dateLabel": "11/09 ou 12/09 ou 13/09",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 29,
+   "home": false,
+   "opp": "coritiba",
+   "dates": [
+    "2027-09-18",
+    "2027-09-19"
+   ],
+   "dateLabel": "18/09 ou 19/09",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 30,
+   "home": true,
+   "opp": "vasco",
+   "dates": [
+    "2027-10-06",
+    "2027-10-07"
+   ],
+   "dateLabel": "06/10 ou 07/10",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 31,
+   "home": false,
+   "opp": "vila-nova",
+   "dates": [
+    "2027-10-09",
+    "2027-10-10",
+    "2027-10-11"
+   ],
+   "dateLabel": "09/10 ou 10/10 ou 11/10",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 32,
+   "home": true,
+   "opp": "palmeiras",
+   "dates": [
+    "2027-10-16",
+    "2027-10-17",
+    "2027-10-18"
+   ],
+   "dateLabel": "16/10 ou 17/10 ou 18/10",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 33,
+   "home": false,
+   "opp": "mirassol",
+   "dates": [
+    "2027-10-23",
+    "2027-10-24",
+    "2027-10-25"
+   ],
+   "dateLabel": "23/10 ou 24/10 ou 25/10",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 34,
+   "home": true,
+   "opp": "athletico-pr",
+   "dates": [
+    "2027-10-27",
+    "2027-10-28"
+   ],
+   "dateLabel": "27/10 ou 28/10",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 35,
+   "home": false,
+   "opp": "sao-paulo",
+   "dates": [
+    "2027-11-03",
+    "2027-11-04"
+   ],
+   "dateLabel": "03/11 ou 04/11",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 36,
+   "home": true,
+   "opp": "novorizontino",
+   "dates": [
+    "2027-11-20",
+    "2027-11-21",
+    "2027-11-22"
+   ],
+   "dateLabel": "20/11 ou 21/11 ou 22/11",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 37,
+   "home": true,
+   "opp": "fortaleza",
+   "dates": [
+    "2027-11-27",
+    "2027-11-28"
+   ],
+   "dateLabel": "27/11 ou 28/11",
+   "week": "fds",
+   "real": null,
+   "time": "",
+   "venue": ""
+  },
+  {
+   "n": 38,
+   "home": false,
+   "opp": "flamengo",
+   "dates": [
+    "2027-12-01"
+   ],
+   "dateLabel": "01/12",
+   "week": "meio",
+   "real": null,
+   "time": "",
+   "venue": ""
+  }
+ ],
+ "events": [
+  {
+   "id": "e1",
+   "kind": "MIN",
+   "label": "Mineiro · 1ª rodada",
+   "start": "2027-01-06",
+   "end": null
+  },
+  {
+   "id": "e2",
+   "kind": "MIN",
+   "label": "Mineiro · 2ª rodada",
+   "start": "2027-01-09",
+   "end": null
+  },
+  {
+   "id": "e3",
+   "kind": "MIN",
+   "label": "Mineiro · 3ª rodada",
+   "start": "2027-01-13",
+   "end": null
+  },
+  {
+   "id": "e4",
+   "kind": "MIN",
+   "label": "Mineiro · 4ª rodada",
+   "start": "2027-01-16",
+   "end": null
+  },
+  {
+   "id": "e5",
+   "kind": "MIN",
+   "label": "Mineiro · 5ª rodada",
+   "start": "2027-01-20",
+   "end": null
+  },
+  {
+   "id": "e6",
+   "kind": "MIN",
+   "label": "Mineiro · 6ª rodada",
+   "start": "2027-01-23",
+   "end": null
+  },
+  {
+   "id": "e7",
+   "kind": "MIN",
+   "label": "Mineiro · quartas (ida)",
+   "start": "2027-01-31",
+   "end": null
+  },
+  {
+   "id": "e8",
+   "kind": "MIN",
+   "label": "Mineiro · quartas (volta)",
+   "start": "2027-02-06",
+   "end": null
+  },
+  {
+   "id": "e9",
+   "kind": "MIN",
+   "label": "Mineiro · semifinal (ida)",
+   "start": "2027-02-14",
+   "end": null
+  },
+  {
+   "id": "e10",
+   "kind": "MIN",
+   "label": "Mineiro · semifinal (volta)",
+   "start": "2027-02-21",
+   "end": null
+  },
+  {
+   "id": "e11",
+   "kind": "MIN",
+   "label": "Mineiro · final (ida)",
+   "start": "2027-02-28",
+   "end": null
+  },
+  {
+   "id": "e12",
+   "kind": "MIN",
+   "label": "Mineiro · final (volta)",
+   "start": "2027-03-07",
+   "end": null
+  },
+  {
+   "id": "e13",
+   "kind": "CDB",
+   "label": "Copa do Brasil · 5ª fase (ida)",
+   "start": "2027-02-24",
+   "end": null
+  },
+  {
+   "id": "e14",
+   "kind": "CDB",
+   "label": "Copa do Brasil · 5ª fase (volta)",
+   "start": "2027-03-03",
+   "end": null
+  },
+  {
+   "id": "e15",
+   "kind": "CDB",
+   "label": "Copa do Brasil · oitavas (ida)",
+   "start": "2027-05-12",
+   "end": null
+  },
+  {
+   "id": "e16",
+   "kind": "CDB",
+   "label": "Copa do Brasil · oitavas (volta)",
+   "start": "2027-06-02",
+   "end": null
+  },
+  {
+   "id": "e17",
+   "kind": "SUL",
+   "label": "Sula · 1ª rodada (grupos)",
+   "start": "2027-04-07",
+   "end": null
+  },
+  {
+   "id": "e18",
+   "kind": "SUL",
+   "label": "Sula · 2ª rodada (grupos)",
+   "start": "2027-04-14",
+   "end": null
+  },
+  {
+   "id": "e19",
+   "kind": "SUL",
+   "label": "Sula · 3ª rodada (grupos)",
+   "start": "2027-04-28",
+   "end": null
+  },
+  {
+   "id": "e20",
+   "kind": "SUL",
+   "label": "Sula · 4ª rodada (grupos)",
+   "start": "2027-05-05",
+   "end": null
+  },
+  {
+   "id": "e21",
+   "kind": "SUL",
+   "label": "Sula · 5ª rodada (grupos)",
+   "start": "2027-05-19",
+   "end": null
+  },
+  {
+   "id": "e22",
+   "kind": "SUL",
+   "label": "Sula · 6ª rodada (grupos)",
+   "start": "2027-05-26",
+   "end": null
+  },
+  {
+   "id": "e23",
+   "kind": "SUL",
+   "label": "Sula · playoff das oitavas (ida)",
+   "start": "2027-07-21",
+   "end": null
+  },
+  {
+   "id": "e24",
+   "kind": "SUL",
+   "label": "Sula · playoff das oitavas (volta)",
+   "start": "2027-07-28",
+   "end": null
+  },
+  {
+   "id": "e25",
+   "kind": "SUL",
+   "label": "Sula · oitavas (ida)",
+   "start": "2027-08-11",
+   "end": null
+  },
+  {
+   "id": "e26",
+   "kind": "SUL",
+   "label": "Sula · oitavas (volta)",
+   "start": "2027-08-18",
+   "end": null
+  },
+  {
+   "id": "e27",
+   "kind": "SUL",
+   "label": "Sula · quartas (ida)",
+   "start": "2027-09-08",
+   "end": null
+  },
+  {
+   "id": "e28",
+   "kind": "SUL",
+   "label": "Sula · quartas (volta)",
+   "start": "2027-09-15",
+   "end": null
+  },
+  {
+   "id": "e29",
+   "kind": "SUL",
+   "label": "Sula · semifinal (ida)",
+   "start": "2027-10-13",
+   "end": null
+  },
+  {
+   "id": "e30",
+   "kind": "SUL",
+   "label": "Sula · semifinal (volta)",
+   "start": "2027-10-20",
+   "end": null
+  },
+  {
+   "id": "e31",
+   "kind": "SUL",
+   "label": "Sula · final",
+   "start": "2027-11-20",
+   "end": null
+  },
+  {
+   "id": "e32",
+   "kind": "FIFA",
+   "label": "Data Fifa",
+   "start": "2027-03-22",
+   "end": "2027-03-30"
+  },
+  {
+   "id": "e33",
+   "kind": "FIFA",
+   "label": "Data Fifa",
+   "start": "2027-06-07",
+   "end": "2027-06-15"
+  },
+  {
+   "id": "e34",
+   "kind": "FIFA",
+   "label": "Data Fifa",
+   "start": "2027-09-20",
+   "end": "2027-10-05"
+  },
+  {
+   "id": "e35",
+   "kind": "FIFA",
+   "label": "Data Fifa",
+   "start": "2027-11-08",
+   "end": "2027-11-16"
+  },
+  {
+   "id": "e36",
+   "kind": "PAUSA",
+   "label": "Pausa · Copa do Mundo Feminina",
+   "start": "2027-06-24",
+   "end": "2027-07-25"
+  },
+  {
+   "id": "e37",
+   "kind": "CDB",
+   "label": "Copa do Brasil · final",
+   "start": "2027-12-05",
+   "end": null
+  }
+ ],
+ "projections": {
+  "oficial": {},
+  "Frossard": {},
+  "Lobão": {},
+  "Bernardo": {},
+  "Juan": {}
+ }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projeção | Brasileirão 2027</title>
+<link rel="stylesheet" href="/vendor/outfit/400.css">
+<link rel="stylesheet" href="/vendor/outfit/500.css">
+<link rel="stylesheet" href="/vendor/outfit/600.css">
+<link rel="stylesheet" href="/vendor/outfit/700.css">
+<link rel="stylesheet" href="/vendor/outfit/800.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="login" hidden>
+  <form id="login-form">
+    <div class="lg-title"><span>Projeção</span> Brasileirão 2027</div>
+    <input type="password" id="pw" placeholder="Senha do canal" autocomplete="current-password" autofocus>
+    <button type="submit">Entrar</button>
+    <div id="login-err"></div>
+  </form>
+</div>
+<div id="viewport" hidden>
+  <div id="stage">
+    <section id="left">
+      <header id="top">
+        <div id="title"></div>
+        <nav id="tabs"></nav>
+      </header>
+      <div id="main"></div>
+    </section>
+    <aside id="right">
+      <div id="camera"></div>
+      <div id="panel"></div>
+    </aside>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
