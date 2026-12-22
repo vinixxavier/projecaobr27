@@ -95,101 +95,66 @@
     });
     return { before, after };
   }
-  function gapLabel(list) {
-    // um "pill" por competição; várias datas da mesma competição no mesmo intervalo viram um só
+  // Rótulo curto de um grupo de datas de outra competição (para a lateral)
+  const SHORT_KIND = { MIN: 'Mineiro', CDB: 'Copa do Brasil', SUL: 'Sula', FIFA: 'Data Fifa', PAUSA: 'Pausa', OUTRO: '' };
+  function eventLines(list) {
     const groups = [];
     list.forEach((e) => { const g = groups.find((x) => x.kind === e.kind); g ? g.items.push(e) : groups.push({ kind: e.kind, items: [e] }); });
     return groups.map((g) => {
-      const pre = KIND_NAME[g.kind] || g.kind;
-      const txt = g.items.length === 1 ? g.items[0].label
-        : `${pre}: ${g.items.map((e) => e.label.replace(new RegExp('^' + pre + '\\s*·\\s*'), '')).join(', ')}`;
-      return `<span class="pill" style="--c:var(--${g.kind})" title="${esc(g.items.map((e) => `${e.label} (${d2(e.start)}${e.end ? ' a ' + d2(e.end) : ''})`).join('\n'))}"><i></i>${esc(txt)}</span>`;
-    }).join('');
+      const pre = SHORT_KIND[g.kind] || '';
+      let txt;
+      if (g.kind === 'PAUSA') txt = 'Pausa da Copa Feminina';
+      else if (g.kind === 'FIFA') txt = 'Data Fifa';
+      else if (g.items.length === 1) txt = g.items[0].label.replace(/\s*·\s*/, ' ').replace(' (grupos)', '');
+      else txt = `${pre}, ${g.items.length} jogos`;
+      const tip = g.items.map((e) => `${e.label} (${d2(e.start)}${e.end ? ' a ' + d2(e.end) : ''})`).join('\n');
+      return { kind: g.kind, txt, tip };
+    });
   }
-  function rowHTML(r) {
-    const t = team(r.opp), v = (S.projections[who] || {})[r.n] || null;
-    const realV = getReal(r);
-    let right = `<button class="vbtn ${v || ''}" data-tog="${r.n}" aria-label="Projeção da rodada ${r.n}">${v || '–'}</button>`;
+  function posText(list) {
+    return eventLines(list).map((e) => `<span class="pe" title="${esc(e.tip)}"><i style="background:var(--${e.kind})"></i>pós-${esc((e.kind === 'PAUSA' ? 'Copa Feminina' : e.txt).replace('Copa do Brasil', 'Copa do BR'))}</span>`).join('');
+  }
+  function gameRow(r, evs, bk) {
+    const t = team(r.opp), v = (S.projections[who] || {})[r.n] || null, realV = getReal(r);
+    let act = `<button class="vbtn ${v || ''}" data-tog="${r.n}" aria-label="Projeção da rodada ${r.n}">${v || '–'}</button>`;
     if (r.real) {
       const sc = r.home ? `${r.real.gf}–${r.real.ga}` : `${r.real.ga}–${r.real.gf}`;
-      right = `<span class="rcell"><button class="vbtn small ${v || ''}" data-tog="${r.n}" title="Projeção">${v || '–'}</button><span class="real ${realV}">${sc}</span><span class="hit ${v ? (v === realV ? 'ok' : 'no') : ''}">${v ? (v === realV ? '✓' : '✗') : ''}</span></span>`;
+      act = `<span class="rcell"><button class="vbtn small ${v || ''}" data-tog="${r.n}" title="Projeção">${v || '–'}</button><span class="real ${realV}">${sc}</span>${v ? (v === realV ? '<span class="hit ok">✓</span>' : '<span class="hit no">✗</span>') : '<span class="hit"></span>'}</span>`;
     }
-    const name = t ? (t.name.length > 16 && t.short ? t.name.replace('Red Bull ', '') : t.name) : '?';
-    return `<div class="rw ${sel === r.n ? 'sel' : ''}" data-sel="${r.n}">
-      <span class="n">${r.n}</span>
-      ${crest(t, 32)}
-      <span class="nm"><b>${esc(name)}<span class="mando ${r.home ? 'casa' : ''}">${r.home ? 'Casa' : 'Fora'}</span></b>
-        <small>${dateLabel(r).replace('–', ' a ')}, <span class="${r.week}">${r.week === 'fds' ? 'fim de semana' : 'meio de semana'}</span>${r.time ? `, ${esc(r.time)}` : ''}</small></span>
-      ${right}</div>`;
-  }
-  function seasonStrip() {
-    const P = getProj(who);
-    const cell = (r) => {
-      const real = getReal(r), v = real || P(r);
-      const mk = real && P(r) ? `<span class="mk ${P(r) === real ? 'ok' : 'no'}"></span>` : '';
-      return `<button class="cell ${v || ''} ${real ? 'isreal' : ''} ${sel === r.n ? 'sel' : ''}" data-sel="${r.n}" title="R${r.n} · ${esc((team(r.opp) || {}).name || '')}${real ? ' (resultado real)' : ''}"><small>${r.n}</small><b>${v || ''}</b>${mk}</button>`;
-    };
-    const lr = lastReal();
-    let score;
-    if (lr) {
-      const played = S.rounds.filter((r) => r.real), real = C.summary(played, getReal), proj = C.summary(played, P);
-      const d = real.pts - proj.pts;
-      score = `<b>${real.pts}<span>pts reais</span></b><small>projeção: ${proj.pts} (<span style="color:${d > 0 ? 'var(--V)' : d < 0 ? 'var(--D)' : 'inherit'}">${d === 0 ? 'igual' : sign(d)}</span>)</small>`;
-    } else {
-      const s = C.summary(S.rounds, P);
-      score = `<b>${s.pts}<span>pts</span></b><small>${s.V}V, ${s.E}E, ${s.D}D · ${s.pct}%</small>`;
-    }
-    return `<div class="season"><div class="strip"><div class="half">${S.rounds.slice(0, 19).map(cell).join('')}</div><div class="gap" title="Pausa da Copa do Mundo Feminina"><i></i></div><div class="half">${S.rounds.slice(19).map(cell).join('')}</div></div>
-      <div class="score">${score}</div></div>`;
+    const blk = bk ? `<span class="pbtag">${esc(bk.label)}: previsto ${bk.proj}, feito ${bk.real} <b class="${bk.diff > 0 ? 'pos' : bk.diff < 0 ? 'neg' : ''}">${bk.diff ? sign(bk.diff) : '='}</b></span>` : '';
+    return `<div class="lr ${r.week} ${sel === r.n ? 'sel' : ''} ${bk ? 'blkend' : ''}" data-sel="${r.n}">
+      <span class="lr-n">${r.n}</span>
+      <span class="lr-t">${crest(t, 30)}<b>${esc(t ? t.name.replace('Red Bull ', '') : '?')}</b></span>
+      <span class="lr-i"><b>${dateLabel(r).replace('–', ' a ')}</b><small>${r.week === 'fds' ? 'fim de semana' : 'meio de semana'}, <span class="${r.home ? 'casa' : 'fora'}">${r.home ? 'casa' : 'fora'}</span>${r.time ? `, ${esc(r.time)}` : ''}</small></span>
+      ${act}
+      <span class="lr-p">${evs}</span>${blk}</div>`;
   }
   function renderProj() {
-    const P = getProj(who);
-    const lr = lastReal();
-    let sum0;
+    const P = getProj(who), lr = lastReal();
+    const s = C.summary(S.rounds, P);
+    let sum;
     if (lr) {
-      const played = S.rounds.filter((r) => r.real);
-      const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length;
-      sum0 = `<div class="sumbar"><span>Acertos <b>${hits} de ${played.length}</b></span><span>Projeção nos 38 jogos <b>${C.summary(S.rounds, P).pts} pts</b></span></div>`;
+      const played = S.rounds.filter((r) => r.real), real = C.summary(played, getReal), proj = C.summary(played, P);
+      const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length, d = real.pts - proj.pts;
+      sum = `<div class="sumbar"><span class="big">${real.pts}<small>pts reais</small></span><span>projeção até aqui <b>${proj.pts}</b> ${d ? `<b class="${d > 0 ? 'pos' : 'neg'}">${sign(d)}</b>` : ''}</span><span>acertos <b>${hits} de ${played.length}</b></span></div>`;
     } else {
-      const s = C.summary(S.rounds, P);
-      sum0 = `<div class="sumbar"><span>Aproveitamento <b>${s.pct}%</b></span><span>Casa <b>${s.home.pts} pts</b></span><span>Fora <b>${s.away.pts} pts</b></span><span><b>${s.n}</b> de 38 projetados</span></div>`;
+      sum = `<div class="sumbar"><span class="big">${s.pts}<small>pts</small></span><span><b>${s.V}</b> V <b>${s.E}</b> E <b>${s.D}</b> D</span><span><b>${s.pct}%</b></span><span>casa <b>${s.home.pts}</b> fora <b>${s.away.pts}</b></span></div>`;
     }
-    const { before, after } = gapsForRounds();
+    const { before } = gapsForRounds();
     const blocks = C.makeBlocks(S.settings.blocks, S.rounds).map((b) => C.blockCompare(b, S.rounds, P));
-    const col = (a, b) => {
+    const half = (a, b, label) => {
       let h = '';
       for (let i = a; i < b; i++) {
         const r = S.rounds[i];
-        const evs = before[i].length ? gapLabel(before[i]) : '';
-        const turn = r.n === 20 ? '<span class="pill turn">2º turno</span>' : '';
-        if (evs || turn) h += `<div class="ev">${evs}${turn}</div>`;
-        h += rowHTML(r);
-        const bk = blocks.find((x) => x.to === r.n && x.played > 0);
-        if (bk) h += `<div class="blk">${esc(bk.label)}: previsto <b>${bk.proj}</b>, feito <b>${bk.real}</b> <span class="${bk.diff > 0 ? 'pos' : bk.diff < 0 ? 'neg' : ''}">${bk.diff === 0 ? '(igual)' : `(${sign(bk.diff)})`}</span>${bk.played < bk.total ? ` <span>· ${bk.played} de ${bk.total} jogos</span>` : ''}</div>`;
+        h += gameRow(r, before[i].length ? posText(before[i]) : '', blocks.find((x) => x.to === r.n && x.played > 0));
       }
-      if (b === 38 && after.length) h += `<div class="ev">${gapLabel(after)}</div>`;
-      return `<div class="col">${h}</div>`;
+      return `<div class="half2"><div class="h2h">${label} <em>${C.summary(S.rounds.slice(a, b), P).pts} pts</em></div><div class="h2rows">${h}</div></div>`;
     };
-    // divide as 38 rodadas em 3 colunas com alturas parecidas (as datas de outras competições também ocupam espaço)
-    const w = S.rounds.map((r, i) => 1 + (before[i].length ? 0.6 + (new Set(before[i].map((e) => e.kind)).size > 2 ? 0.5 : 0) : 0) + (r.n === 20 && !before[i].length ? 0.6 : 0) + (blocks.some((x) => x.to === r.n && x.played > 0) ? 0.5 : 0) + (i === 37 && after.length ? 0.6 : 0));
-    let best = [13, 26], bestMax = Infinity;
-    const sum = (a, b) => w.slice(a, b).reduce((x, y) => x + y, 0);
-    for (let a = 10; a <= 15; a++) for (let b = a + 10; b <= Math.min(a + 15, 30); b++) { const m = Math.max(sum(0, a), sum(a, b), sum(b, 38)); if (m < bestMax) { bestMax = m; best = [a, b]; } }
-    $('#main').innerHTML = seasonStrip() + whoBar(sum0) + `<div class="cols">${col(0, best[0])}${col(best[0], best[1])}${col(best[1], 38)}</div>`;
+    $('#main').innerHTML = whoBar(sum) + `<div class="lado">${half(0, 19, '1º turno')}${half(19, 38, '2º turno')}</div>`;
     sizeRows();
   }
-  // Ajusta a altura das linhas para tudo caber sem rolagem, com o máximo de respiro possível
   function sizeRows() {
-    $$('.cols .col').forEach((box) => {
-      const rows = $$('.rw', box);
-      if (!rows.length) return;
-      let rh = 50;
-      box.style.setProperty('--rh', rh + 'px');
-      const avail = box.clientHeight - 16;
-      const other = [...box.children].filter((c) => !c.classList.contains('rw')).reduce((a, c) => a + c.offsetHeight, 0);
-      rh = Math.max(34, Math.min(50, Math.floor((avail - other - 4) / rows.length)));
-      box.style.setProperty('--rh', rh + 'px');
-    });
+    $$('.h2rows').forEach((box) => box.style.setProperty('--rh', Math.max(36, Math.min(52, Math.floor((box.clientHeight - 2) / 19))) + 'px'));
   }
 
   // ---------- Painel de curiosidades (embaixo da câmera) ----------
@@ -199,7 +164,7 @@
     const head = `<div class="pn-round"><div class="ttl">Depois da <span>${k}ª rodada</span></div><button class="nav" data-nav="-1" aria-label="Rodada anterior">‹</button><button class="nav" data-nav="1" aria-label="Próxima rodada">›</button></div>`;
     if (!H) { P.innerHTML = head + '<div class="pn-txt">Carregando Brasileirões anteriores…</div>'; return; }
     const ys = years();
-    const yearBars = (cur) => `<div class="yb">${cur.rows.map((x) => `<div class="bar ${x.year === 2021 ? 'y21' : ''}" title="${x.year}: ${x.pos}º"><em>${x.pos}º</em><i style="height:${((21 - x.pos) / 20) * 100}px;background:${zoneColor(x.pos)}"></i><small>${String(x.year).slice(2)}</small></div>`).join('')}</div>
+    const yearBars = (cur) => `<div class="yb">${cur.rows.map((x) => `<div class="bar" title="${x.year}: ${x.pos}º"><em>${x.pos}º</em><i style="height:${((21 - x.pos) / 20) * 100}px;background:${zoneColor(x.pos)}"></i><small>${String(x.year).slice(2)}</small></div>`).join('')}</div>
       <div class="zone-legend"><span><i style="background:#FFD23F"></i>líder</span><span><i style="background:#2FC57A"></i>G4</span><span><i style="background:#9AD94F"></i>G6</span><span><i style="background:#F29B38"></i>meio</span><span><i style="background:#EB5757"></i>Z4</span></div>`;
     if (lr && k <= lr) {
       const real = C.cumulative(S.rounds, getReal)[k - 1] || 0;
@@ -220,21 +185,22 @@
     const pts = C.cumulative(S.rounds, getProj(who))[k - 1] || 0;
     const s = C.summary(S.rounds.slice(0, k), getProj(who));
     const cur = C.curiosity(H, ys, k, pts);
-    const y21 = cur.rows.find((x) => x.year === 2021);
-    let finalTxt = '';
-    if (k === 38) {
-      const c = cur.rows.reduce((a, x) => { if (x.pos === 1) a.t++; if (x.pos <= 4) a.g4++; if (x.pos <= 6) a.g6++; return a; }, { t: 0, g4: 0, g6: 0 });
-      finalTxt = `<div>Seria campeão em<b>${c.t} de ${cur.rows.length} anos</b></div><div>Ficaria no G4 em<b>${c.g4} de ${cur.rows.length} anos</b></div>`;
-    }
+    const N = cur.rows.length, cnt = (f) => cur.rows.filter(f).length;
+    const yrs = (f) => `${cnt(f)} de ${N} anos`;
     P.innerHTML = head + `
       <div class="pn-big"><b>${pts} pts</b><span>${s.V} vitórias, ${s.E} empates, ${s.D} derrotas${s.open ? `<br>${s.open} ${s.open === 1 ? 'jogo' : 'jogos'} sem projeção até aqui` : ''}</span></div>
       <div class="pn-txt">Com ${pts} pontos nessa altura, em que posição o Galo estaria em cada Brasileirão:</div>
       ${yearBars(cur)}
       <div class="facts">
         <div>Posição mais comum<b>${cur.q1 === cur.q3 ? `${cur.median}º` : `${cur.q1}º a ${cur.q3}º`}</b></div>
-        ${finalTxt || `<div>O líder costuma ter<b>${cur.leaderMin} a ${cur.leaderMax} pts</b></div>`}
+        ${k === 38 ? `<div>Seria campeão<b>${yrs((x) => x.pos === 1)}</b></div>` : ''}
+        <div>Ficaria no G6<b>${yrs((x) => x.pos <= 6)}</b></div>
+        <div>Ficaria no G8<b>${yrs((x) => x.pos <= 8)}</b></div>
+        <div>Ficaria no top 10<b>${yrs((x) => x.pos <= 10)}</b></div>
+        <div>Seria rebaixado<b>${yrs((x) => x.pos >= 17)}</b></div>
         <div>Melhor que campanhas do Galo nesta rodada<b>${cur.galoWorse} de ${cur.galoTotal}</b></div>
-        ${y21 && y21.galo !== null ? `<div>O Galo campeão de 2021 tinha<b>${y21.galo} pts</b></div>` : cur.galoBest ? `<div>Melhor Galo nesta rodada<b>${cur.galoBest.year}, ${cur.galoBest.galo} pts</b></div>` : ''}
+        ${H[2021] && H[2021].g ? `<div>O Galo campeão de 2021 tinha<b>${H[2021].g[k - 1]} pts</b></div>` : ''}
+        ${H[2026] && H[2026].g ? `<div>O Galo de 2026 tinha<b>${H[2026].g[k - 1]} pts</b></div>` : ''}
       </div>`;
   }
   function presLeader(k) {
@@ -261,21 +227,46 @@
   function renderAcomp() {
     const P = getProj(who), lr = lastReal();
     const played = S.rounds.filter((r) => r.real);
-    const real = C.summary(played, getReal), proj = C.summary(played, P), projAll = C.summary(S.rounds, P);
-    const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length;
-    const d = real.pts - proj.pts;
-    const stats = `<div class="stat-row">
-      <div class="stat y"><span>Pontos reais</span><b>${lr ? real.pts : '—'}</b><small>${lr ? `até a R${lr} · ${real.V}V ${real.E}E ${real.D}D` : 'nenhum jogo ainda'}</small></div>
-      <div class="stat"><span>Projetado até aqui</span><b>${lr ? proj.pts : '—'}</b><small>${esc(whoName(who))} · ${projAll.pts} pts nos 38 jogos</small></div>
-      <div class="stat ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}"><span>Diferença</span><b>${lr ? sign(d) : '—'}</b><small>${lr ? (d > 0 ? 'acima da projeção' : d < 0 ? 'abaixo da projeção' : 'igual à projeção') : ''}</small></div>
-      <div class="stat"><span>Acertos</span><b>${lr ? `${hits}/${played.length}` : '—'}</b><small>${lr ? `${Math.round((hits / Math.max(1, played.length)) * 100)}% dos jogos` : ''}</small></div></div>`;
-    const blocks = C.makeBlocks(S.settings.blocks, S.rounds).map((b) => C.blockCompare(b, S.rounds, P));
-    const rowsB = blocks.map((b) => `<tr><td>${esc(b.label)}</td><td class="num">${b.played}/${b.total}</td><td class="num">${b.projAll}</td><td class="num">${b.played ? b.proj : '—'}</td><td class="num">${b.played ? b.real : '—'}</td><td class="num ${b.diff > 0 ? 'pos' : b.diff < 0 ? 'neg' : ''}">${b.played ? sign(b.diff) : ''}</td><td class="num">${b.played ? `${b.hits}/${b.played}` : ''}</td></tr>`).join('');
-    $('#main').innerHTML = whoBar() + stats + `<div style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px">
-      <div class="card" style="display:flex;flex-direction:column"><h3>Pontos acumulados · real x projeções</h3><div id="bigchart" style="flex:1;min-height:0"></div></div>
-      <div class="card" style="overflow:hidden"><h3>Blocos</h3><table class="tb"><thead><tr><th>Bloco</th><th class="num">Jogos</th><th class="num">Proj. total</th><th class="num">Proj.</th><th class="num">Feito</th><th class="num">Dif.</th><th class="num">Acertos</th></tr></thead><tbody>${rowsB}</tbody></table>
-      <div class="hint" style="margin-top:8px">“Proj.” e “Feito” contam só os jogos do bloco que já aconteceram. Tamanho dos blocos: Configurações.</div></div></div>`;
-    drawBig();
+    const real = C.summary(played, getReal), proj = C.summary(played, P);
+    const hits = played.filter((r) => P(r) && P(r) === getReal(r)).length, d = real.pts - proj.pts;
+    const sum = lr
+      ? `<div class="sumbar"><span class="big">${real.pts}<small>pts reais</small></span><span>projeção até aqui <b>${proj.pts}</b> ${d ? `<b class="${d > 0 ? 'pos' : 'neg'}">${sign(d)}</b>` : '<b>(igual)</b>'}</span><span>acertos <b>${hits} de ${played.length}</b></span></div>`
+      : `<div class="sumbar"><span>Nenhum jogo disputado ainda. Os blocos comparam a projeção com o resultado real conforme os jogos acontecem.</span></div>`;
+    const cfg = S.settings.blocks;
+    const blocks = C.makeBlocks(cfg, S.rounds).map((b) => C.blockCompare(b, S.rounds, P));
+    const modeBtn = (m, size, label) => { const on = cfg.mode === m && (m !== 'size' || cfg.size === size); return `<button class="bm ${on ? 'on' : ''}" data-bmode="${m}" data-bsize="${size || ''}">${label}</button>`; };
+    const bar = `<div class="blkbar"><span class="bl">Blocos</span>${modeBtn('size', 3, 'de 3')}${modeBtn('size', 4, 'de 4')}${modeBtn('size', 5, 'de 5')}${modeBtn('month', 0, 'por mês')}${modeBtn('turno', 0, 'por turno')}${modeBtn('custom', 0, 'personalizado')}
+      <span class="hint">${cfg.mode === 'custom' ? 'clique na tesoura entre dois jogos para dividir ou juntar blocos' : 'em “personalizado”, vocês escolhem onde cada bloco começa e termina'}</span></div>`;
+    const row = (r, lastOfHalf) => {
+      const t = team(r.opp), v = P(r), rv = getReal(r);
+      const sc = r.real ? (r.home ? `${r.real.gf}–${r.real.ga}` : `${r.real.ga}–${r.real.gf}`) : '';
+      const cut = cfg.mode === 'custom' && !lastOfHalf ? `<button class="cut ${blocks.some((b) => b.to === r.n) ? 'on' : ''}" data-cut="${r.n}" title="Dividir ou juntar blocos aqui">✂</button>` : '';
+      return `<div class="ar ${r.week} ${sel === r.n ? 'sel' : ''}" data-sel="${r.n}">
+        <span class="lr-n">${r.n}</span>
+        <span class="lr-t">${crest(t, 28)}<b>${esc(t ? t.name.replace('Red Bull ', '') : '?')}</b></span>
+        <span class="lr-i"><b>${dateLabel(r).replace('–', ' a ')}</b><small>${r.week === 'fds' ? 'fim de semana' : 'meio de semana'}, <span class="${r.home ? 'casa' : 'fora'}">${r.home ? 'casa' : 'fora'}</span></small></span>
+        <span class="ar-v"><span class="pv ${v || ''}" title="Projeção">${v || '–'}</span>${r.real ? `<span class="real ${rv}">${sc}</span>${v ? `<span class="hit ${v === rv ? 'ok' : 'no'}">${v === rv ? '✓' : '✗'}</span>` : '<span class="hit"></span>'}` : '<span class="ar-pend">a jogar</span>'}</span>
+        ${cut}</div>`;
+    };
+    const half = (a, b, label) => {
+      let rows = '', cells = '';
+      for (let i = a; i < b; i++) rows += row(S.rounds[i], i === b - 1);
+      // blocos (partes dentro deste turno)
+      blocks.forEach((bk) => {
+        const from = Math.max(bk.from, a + 1), to = Math.min(bk.to, b);
+        if (from > to) return;
+        const st = from - a, span = to - from + 1;
+        const state = !bk.played ? 'wait' : bk.diff > 0 ? 'pos' : bk.diff < 0 ? 'neg' : 'eq';
+        cells += `<div class="bc ${state}" style="grid-row:${st} / span ${span}">
+          <span class="bc-l">${esc(bk.label)}</span>
+          ${bk.played ? `<span class="bc-d">${bk.diff > 0 ? '+' + bk.diff : bk.diff < 0 ? '−' + -bk.diff : '='}</span><span class="bc-s">previsto <b>${bk.proj}</b> · feito <b>${bk.real}</b></span>${bk.played < bk.total ? `<span class="bc-s">${bk.played} de ${bk.total} jogos</span>` : ''}`
+            : `<span class="bc-s">previsto <b>${bk.projAll}</b></span><span class="bc-s">${span > 1 ? 'a jogar' : ''}</span>`}
+        </div>`;
+      });
+      return `<div class="half2"><div class="h2h">${label}</div><div class="agrid"><div class="arows">${rows}</div><div class="acells">${cells}</div></div></div>`;
+    };
+    $('#main').innerHTML = whoBar(sum) + bar + `<div class="lado">${half(0, 19, '1º turno')}${half(19, 38, '2º turno')}</div>`;
+    $$('.agrid').forEach((g) => g.style.setProperty('--rh', Math.max(34, Math.min(50, Math.floor((g.clientHeight - 2) / 19))) + 'px'));
   }
   function drawBig() {
     const box = $('#bigchart'); if (!box || !H) return;
@@ -457,13 +448,37 @@
       if (next) S.projections[who][n] = next; else delete S.projections[who][n];
       sel = +n;
       render();
-      api(`/api/projections/${encodeURIComponent(who)}/${n}`, { method: 'PUT', body: { value: next } }).catch((err) => toast(err.message));
+      saveVal(who, n, next);
+      return;
+    }
+    const cutb = t.closest('[data-cut]');
+    if (cutb) {
+      e.stopPropagation();
+      const n = +cutb.dataset.cut;
+      const ends = new Set(C.makeBlocks(S.settings.blocks, S.rounds).map((b) => b.to));
+      ends.has(n) ? ends.delete(n) : ends.add(n);
+      ends.add(19); ends.add(38);
+      const list = [...ends].sort((x, y) => x - y); let from = 1; const custom = [];
+      list.forEach((to) => { custom.push({ from, to, label: '' }); from = to + 1; });
+      S.settings.blocks = { ...S.settings.blocks, mode: 'custom', custom };
+      render();
+      api('/api/settings', { method: 'PUT', body: { blocks: S.settings.blocks } }).catch((err) => toast(err.message));
       return;
     }
     const sv = t.closest('[data-sel]');
-    if (sv) { sel = +sv.dataset.sel; if (view === 'proj') $$('.rw,.cell').forEach((r) => r.classList.toggle('sel', +r.dataset.sel === sel)); if (view === 'cal') renderCal(); renderPanel(); return; }
+    if (sv) { sel = +sv.dataset.sel; if (view === 'proj' || view === 'acomp') $$('.lr,.ar').forEach((r) => r.classList.toggle('sel', +r.dataset.sel === sel)); if (view === 'cal') renderCal(); renderPanel(); return; }
     const nv = t.closest('[data-nav]');
-    if (nv) { sel = Math.max(1, Math.min(38, sel + +nv.dataset.nav)); if (view === 'proj') $$('.rw,.cell').forEach((r) => r.classList.toggle('sel', +r.dataset.sel === sel)); renderPanel(); return; }
+    if (nv) { sel = Math.max(1, Math.min(38, sel + +nv.dataset.nav)); if (view === 'proj' || view === 'acomp') $$('.lr,.ar').forEach((r) => r.classList.toggle('sel', +r.dataset.sel === sel)); renderPanel(); return; }
+    const bmb = t.closest('[data-bmode]');
+    if (bmb) {
+      const mode = bmb.dataset.bmode, size = +bmb.dataset.bsize || S.settings.blocks.size;
+      let custom = S.settings.blocks.custom || [];
+      if (mode === 'custom' && !custom.length) custom = C.makeBlocks(S.settings.blocks, S.rounds).map((b) => ({ from: b.from, to: b.to, label: '' }));
+      S.settings.blocks = { mode, size, custom };
+      render();
+      api('/api/settings', { method: 'PUT', body: { blocks: S.settings.blocks } }).catch((err) => toast(err.message));
+      return;
+    }
     const vw = t.closest('[data-view]');
     if (vw) { view = vw.dataset.view; render(); return; }
     const wh = t.closest('[data-who]');
@@ -559,14 +574,23 @@
       const v = map[e.key];
       S.projections[who] = S.projections[who] || {};
       if (v) S.projections[who][sel] = v; else delete S.projections[who][sel];
-      api(`/api/projections/${encodeURIComponent(who)}/${sel}`, { method: 'PUT', body: { value: v } }).catch((err) => toast(err.message));
+      saveVal(who, sel, v);
       if (v && sel < 38) sel++;
       render();
     }
   });
 
   // ---------- carregar / ao vivo ----------
-  let es = null, version = 0;
+  let es = null, version = 0, pending = 0, stale = false;
+  // Salva um V/E/D. Enquanto houver cliques sendo salvos, as atualizações do servidor esperam
+  // (senão um clique rápido "voltava" por um instante para o valor antigo).
+  function saveVal(w, n, v) {
+    pending++;
+    api(`/api/projections/${encodeURIComponent(w)}/${n}`, { method: 'PUT', body: { value: v } })
+      .then((r) => { if (r && r.version) version = Math.max(version, r.version); })
+      .catch((err) => { toast(err.message); stale = true; })
+      .finally(() => { pending--; if (!pending && stale) { stale = false; load(); } });
+  }
   async function load() {
     const s = await api('/api/state');
     version = s.version; S = s;
@@ -578,6 +602,7 @@
     es = new EventSource('/api/events');
     es.addEventListener('update', (ev) => {
       const v = JSON.parse(ev.data).version;
+      if (pending) { if (v > version) stale = true; return; }
       if (v !== version) {
         const focused = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && view === 'cfg';
         if (!focused) load(); else version = v;

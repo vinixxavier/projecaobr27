@@ -83,7 +83,8 @@
       });
     } else {
       const size = cfg.size || 5;
-      for (let a = 1; a <= 38; a += size) { const b = Math.min(38, a + size - 1); out.push({ from: a, to: b, label: `R${a}–R${b}` }); }
+      // recomeça no 2º turno, para nenhum bloco atravessar a pausa
+      [[1, 19], [20, 38]].forEach(([s0, e0]) => { for (let a = s0; a <= e0; a += size) { const b = Math.min(e0, a + size - 1); out.push({ from: a, to: b, label: `R${a}–R${b}` }); } });
     }
     return out;
   }
