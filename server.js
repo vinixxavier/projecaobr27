@@ -1,6 +1,7 @@
 // Projeção | Brasileirão 2027 do Galo — servidor
 // Node + Express. Tudo fica num JSON em DATA_DIR (use um Volume no Railway).
-// O site inteiro é protegido por uma senha única (variável SITE_PASSWORD).
+// O site é aberto (sem senha). Só as configurações pedem a senha de admin (variável ADMIN_PASSWORD).
+// As projeções ficam no navegador de cada PC; o servidor guarda o que é igual para todos.
 const DEFAULT_INTRO = `# Como usar o site
 Bem-vindos! Leiam antes de começar a live.
 
@@ -18,9 +19,11 @@ Bem-vindos! Leiam antes de começar a live.
 - Durante o ano, compara a projeção com o resultado real, em blocos de jogos.
 - Os blocos podem ser de 3, 4 ou 5 jogos, por mês, por turno ou personalizados (tesoura entre os jogos).
 
-## Regras da casa
-- Tudo salva sozinho e aparece na hora para todo mundo com o site aberto.
-- Não precisa recarregar a página.`;
+## Sua projeção fica neste PC
+- Cada PC tem as suas projeções (Oficial e de cada apresentador). O que você muda aqui não muda no PC dos outros.
+- Fica salvo no navegador, sem senha. Se limpar os dados do navegador, trocar de navegador ou de PC, a projeção não vai junto.
+- Por isso, de vez em quando, clique na engrenagem e em **Baixar minha projeção**. Em outro PC, use **Carregar de arquivo**.
+- Resultados, datas e escudos são iguais para todos e só o admin muda.`;
 const express = require('express');
 const fs = require('fs');
 const path = require('path');
@@ -35,9 +38,9 @@ const find = (...names) => names.map((n) => path.join(__dirname, ...n)).find((f)
 const SEED_FILE = find(['seed', 'state.json'], ['state.json']);
 const HISTORY_FILE = find(['seed', 'history.json'], ['history.json']);
 
-const PASSWORD = process.env.SITE_PASSWORD || process.env.ADMIN_PASSWORD || '';
+const PASSWORD = process.env.ADMIN_PASSWORD || process.env.SITE_PASSWORD || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update('galo-projecao:' + PASSWORD).digest('hex');
-if (!PASSWORD) console.warn('\n⚠️  SITE_PASSWORD não definida. O site fica bloqueado até você configurar essa variável.\n');
+if (!PASSWORD) console.warn('\n⚠️  ADMIN_PASSWORD não definida. O site abre normalmente, mas ninguém consegue entrar nas configurações.\n');
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 if (!fs.existsSync(STATE_FILE)) {
@@ -99,7 +102,7 @@ function authed(req) {
   if (good.length !== parts[2].length || !crypto.timingSafeEqual(Buffer.from(good), Buffer.from(parts[2]))) return false;
   return Number(parts[1]) > Date.now();
 }
-const requireAuth = (req, res, next) => (authed(req) ? next() : res.status(401).json({ error: 'Digite a senha.' }));
+const requireAuth = (req, res, next) => (authed(req) ? next() : res.status(401).json({ error: 'Entre como admin na engrenagem para mudar isso.' }));
 const attempts = new Map();
 function tooMany(ip) {
   const now = Date.now();
@@ -124,9 +127,9 @@ if (missing.length) console.error('\n❌ Faltam arquivos do site: ' + missing.jo
 app.get('/', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html')));
 app.get('/:file', (req, res, next) => (PUBLIC_FILES.includes(req.params.file) ? res.sendFile(path.join(PUBLIC_DIR, req.params.file)) : next()));
 
-app.get('/api/me', (req, res) => res.json({ ok: authed(req), configured: !!PASSWORD }));
+app.get('/api/me', (req, res) => res.json({ admin: authed(req), configured: !!PASSWORD }));
 app.post('/api/login', (req, res) => {
-  if (!PASSWORD) return res.status(503).json({ error: 'Configure a variável SITE_PASSWORD no servidor.' });
+  if (!PASSWORD) return res.status(503).json({ error: 'Configure a variável ADMIN_PASSWORD no servidor.' });
   if (tooMany(req.ip)) return res.status(429).json({ error: 'Muitas tentativas. Espere 1 minuto.' });
   const a = crypto.createHash('sha256').update(String((req.body && req.body.password) || '')).digest();
   const b = crypto.createHash('sha256').update(PASSWORD).digest();
@@ -136,13 +139,13 @@ app.post('/api/login', (req, res) => {
 });
 app.post('/api/logout', (req, res) => { res.clearCookie('gp_auth'); res.json({ ok: true }); });
 
-app.get('/api/state', requireAuth, (req, res) => { res.set('Cache-Control', 'no-store'); res.json(state); });
-app.get('/api/history', requireAuth, (req, res) => {
+app.get('/api/state', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(state); });
+app.get('/api/history', (req, res) => {
   if (!HISTORY_FILE) return res.status(404).json({ error: 'history.json não encontrado' });
   res.set('Cache-Control', 'private, max-age=3600');
   res.sendFile(HISTORY_FILE);
 });
-app.get('/api/events', requireAuth, (req, res) => {
+app.get('/api/events', (req, res) => {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
   res.write(`event: hello\ndata: ${JSON.stringify({ version: state.version })}\n\n`);

@@ -349,3 +349,7 @@ table.tb .pos { color: var(--V); } table.tb .neg { color: var(--D); }
 .intro-foot .btn { height: 44px; padding: 0 28px; font-size: 17px; }
 #tabs .icon { font-weight: 800; font-size: 18px; }
 .intro-foot .btn { background: var(--yellow); color: #1A1400; border: 0; border-radius: 999px; font-weight: 800; cursor: pointer; }
+.card.local { border-color: rgba(255,210,63,.35); }
+.card h4 { margin: 18px 0 8px; font-size: 15px; font-weight: 700; color: var(--muted); }
+.cfg .btn.big { height: 40px; padding: 0 18px; font-size: 15.5px; }
+.cfg input[type=password] { height: 38px; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 9px; padding: 0 12px; color: var(--text); font: inherit; font-size: 15px; }

@@ -9,7 +9,22 @@
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   };
 
-  let S = null, H = null, view = 'proj', who = 'oficial', sel = null;
+  let S = null, H = null, view = 'proj', who = 'oficial', sel = null, ADMIN = false;
+  // ---------- dados deste PC (navegador) ----------
+  const LKEY = 'galoProjecao2027';
+  let L = null;
+  function readLocal() { try { return JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) { return null; } }
+  function saveLocal() {
+    L.savedAt = new Date().toISOString();
+    try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { toast('Não consegui salvar neste navegador'); }
+  }
+  function downloadLocal() {
+    const blob = new Blob([JSON.stringify({ tipo: 'projecao-galo-2027', ...L }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `minha-projecao-galo-2027-${new Date().toLocaleDateString('sv')}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    L.downloadedAt = new Date().toISOString(); saveLocal();
+  }
 
   // ---------- util ----------
   async function api(url, opts = {}) {
@@ -412,21 +427,34 @@
       <input type="text" data-e="${e.id}" data-f="label" value="${esc(e.label)}"><input type="date" data-e="${e.id}" data-f="start" value="${e.start}"><input type="date" data-e="${e.id}" data-f="end" value="${e.end || ''}" title="Fim (só para períodos)">
       <button class="btn del" data-del-ev="${e.id}" title="Apagar">✕</button>`).join('');
     const b = S.settings.blocks;
+    const LOCAL_CARD = `
+        <div class="card local"><h3>Neste PC</h3><p class="hint" style="margin:-4px 0 12px">As projeções e os blocos ficam salvos neste navegador, sem senha, e só valem para este PC. Baixe o arquivo de vez em quando: se limpar o navegador ou trocar de PC, é com ele que a projeção volta.</p>
+          <div class="cfg-line"><button class="btn y big" data-act="dl-local">Baixar minha projeção</button><label class="btn big" style="display:inline-flex;align-items:center">Carregar de arquivo<input type="file" id="imp-local" accept="application/json,.json" hidden></label>
+          <span class="hint" style="margin-left:6px">${L && L.downloadedAt ? `Último arquivo baixado: ${new Date(L.downloadedAt).toLocaleDateString('pt-BR')} às ${new Date(L.downloadedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : 'Você ainda não baixou nenhum arquivo neste PC.'}</span></div>
+          <h4>Projeções</h4>
+          <div style="display:flex;flex-direction:column;gap:6px">${['oficial', ...S.settings.presenters].map((p) => `<div class="cfg-line"><span style="flex:1;font-weight:600">${esc(whoName(p))} <span class="hint">· ${Object.keys(L.projections[p] || {}).length} de 38 jogos</span></span>${p !== 'oficial' ? `<button class="btn" data-copy="${esc(p)}">Copiar da oficial</button>` : ''}<button class="btn" data-clear="${esc(p)}">Limpar</button></div>`).join('')}</div>
+          <h4>Blocos do Acompanhamento</h4>
+          <div class="cfg-line"><select id="blk-mode"><option value="size" ${b.mode === 'size' ? 'selected' : ''}>A cada N jogos</option><option value="month" ${b.mode === 'month' ? 'selected' : ''}>Por mês</option><option value="turno" ${b.mode === 'turno' ? 'selected' : ''}>Por turno</option><option value="custom" ${b.mode === 'custom' ? 'selected' : ''}>Personalizado</option></select>
+          <label class="hint">N = <input type="number" id="blk-size" min="2" max="19" value="${b.size}"></label></div>
+          <textarea id="blk-custom" rows="3" placeholder="Um bloco por linha: 1-5 Início&#10;6-9 Antes da Data Fifa" style="width:100%;margin-top:8px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:8px;font-size:14px">${esc((b.custom || []).map((x) => `${x.from}-${x.to} ${x.label || ''}`.trim()).join('\n'))}</textarea>
+          <div class="cfg-line" style="margin-top:8px"><button class="btn y" data-act="save-blocks">Salvar blocos</button></div></div>
+`;
+    const ADMIN_LOGIN = `
+        <div class="card"><h3>Admin</h3><p class="hint" style="margin:-4px 0 12px">Resultados, rodadas, datas, escudos, nomes dos apresentadores e o texto de explicação valem para todos os PCs. Para mudar, entre com a senha de admin.</p>
+          <div class="cfg-line"><input type="password" id="adm-pw" placeholder="Senha de admin" style="flex:1" onkeydown="if(event.key==='Enter'){event.preventDefault();document.querySelector('[data-act=admin-login]').click()}"><button class="btn y" data-act="admin-login">Entrar</button></div>
+          <div id="adm-err" class="hint" style="color:var(--D);margin-top:6px"></div></div>
+`;
+    if (!ADMIN) { $('#main').innerHTML = `<div class="cfg"><div class="cfg-col">${LOCAL_CARD}</div><div class="cfg-col">${ADMIN_LOGIN}</div></div>`; return; }
     $('#main').innerHTML = `<div class="cfg">
       <div class="cfg-col">
         <div class="card"><h3>Rodadas do Brasileirão</h3><p class="hint" style="margin:-4px 0 10px">Salva sozinho ao sair do campo. Datas em dd/mm separadas por vírgula. O placar é sempre <b>Galo x adversário</b>; deixe em branco enquanto o jogo não aconteceu.</p>
           <div class="cfg-rounds"><span class="h">Rod.</span><span class="h">Mando</span><span class="h">Adversário</span><span class="h">Datas-base</span><span class="h">Horário</span><span class="h">Resultado</span>${rr}</div></div>
       </div>
       <div class="cfg-col">
-        <div class="card"><h3>Apresentadores</h3><p class="hint" style="margin:-4px 0 10px">Cada um tem a própria projeção. Renomear mantém a projeção; tirar da lista só esconde (não apaga).</p>
-          <div id="pres-list" style="display:flex;flex-direction:column;gap:6px">${S.settings.presenters.map((p) => `<div class="cfg-line"><input type="text" value="${esc(p)}" data-pres="${esc(p)}" style="flex:1"><button class="btn" data-copy="${esc(p)}" title="Começar a partir da oficial">Copiar oficial</button><button class="btn" data-clear="${esc(p)}">Limpar</button><button class="btn del" data-rm-pres="${esc(p)}">✕</button></div>`).join('')}</div>
-          <div class="cfg-line" style="margin-top:8px"><input type="text" id="new-pres" placeholder="Novo apresentador" style="flex:1"><button class="btn y" data-act="add-pres">Adicionar</button></div>
-          <div class="cfg-line" style="margin-top:8px"><button class="btn" data-clear="oficial">Limpar projeção oficial</button></div></div>
-        <div class="card"><h3>Blocos de comparação</h3>
-          <div class="cfg-line"><select id="blk-mode"><option value="size" ${b.mode === 'size' ? 'selected' : ''}>A cada N jogos</option><option value="month" ${b.mode === 'month' ? 'selected' : ''}>Por mês</option><option value="turno" ${b.mode === 'turno' ? 'selected' : ''}>Por turno</option><option value="custom" ${b.mode === 'custom' ? 'selected' : ''}>Personalizado</option></select>
-          <label class="hint">N = <input type="number" id="blk-size" min="2" max="19" value="${b.size}"></label></div>
-          <textarea id="blk-custom" rows="3" placeholder="Um bloco por linha: 1-5 Início&#10;6-9 Antes da Data Fifa" style="width:100%;margin-top:8px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;padding:8px;font-size:14px">${esc((b.custom || []).map((x) => `${x.from}-${x.to} ${x.label || ''}`.trim()).join('\n'))}</textarea>
-          <div class="cfg-line" style="margin-top:8px"><button class="btn y" data-act="save-blocks">Salvar blocos</button></div></div>
+        ${LOCAL_CARD}
+        <div class="card"><h3>Apresentadores</h3><p class="hint" style="margin:-4px 0 10px">Os nomes valem para todos os PCs. Renomear mantém a projeção; tirar da lista só esconde a aba.</p>
+          <div id="pres-list" style="display:flex;flex-direction:column;gap:6px">${S.settings.presenters.map((p) => `<div class="cfg-line"><input type="text" value="${esc(p)}" data-pres="${esc(p)}" style="flex:1"><button class="btn del" data-rm-pres="${esc(p)}">✕</button></div>`).join('')}</div>
+          <div class="cfg-line" style="margin-top:8px"><input type="text" id="new-pres" placeholder="Novo apresentador" style="flex:1"><button class="btn y" data-act="add-pres">Adicionar</button></div></div>
         <div class="card"><h3>Brasileirões para comparar</h3><div class="cfg-line">de <select id="h-from">${Array.from({ length: 21 }, (_, i) => 2006 + i).map((y) => `<option ${y === S.settings.history.from ? 'selected' : ''}>${y}</option>`).join('')}</select> até <select id="h-to">${Array.from({ length: 21 }, (_, i) => 2006 + i).map((y) => `<option ${y === S.settings.history.to ? 'selected' : ''}>${y}</option>`).join('')}</select><button class="btn y" data-act="save-hist">Salvar</button></div>
           <p class="hint" style="margin:8px 0 0">Tabela rodada a rodada calculada com os resultados de cada Brasileirão (pontos; empate em pontos conta a posição mais alta).</p></div>
         <div class="card"><h3>Calendário</h3><div class="cfg-line" style="margin-bottom:10px">${Object.keys(KIND_NAME).map((k) => `<label class="kchip"><input type="checkbox" data-kind="${k}" ${S.settings.eventKinds[k] !== false ? 'checked' : ''}><span style="color:var(--${k})">${KIND_NAME[k]}</span></label>`).join('')}</div>
@@ -438,7 +466,7 @@
         <div class="card"><h3>Teste visual</h3><p class="hint" style="margin:-4px 0 10px">Preenche os jogos sem resultado com placares inventados, para ver como ficam o Acompanhamento e o painel. Os resultados de verdade não são alterados. Desligue antes da live.</p>
           <div class="cfg-line"><label class="kchip"><input type="checkbox" id="demo-on" ${S.settings.demo && S.settings.demo.on ? 'checked' : ''}><span>Ativar resultados fictícios</span></label><label class="hint">até a rodada <input type="number" id="demo-upto" min="1" max="38" value="${(S.settings.demo || {}).upto || 15}"></label><button class="btn y" data-act="save-demo" style="margin-left:auto">Aplicar</button></div></div>
         <div class="card"><h3>Geral</h3><div class="cfg-line"><input type="text" id="title-in" value="${esc(S.settings.title)}" style="flex:1"><button class="btn y" data-act="save-title">Salvar título</button></div>
-          <div class="cfg-line" style="margin-top:10px"><a class="btn" href="/api/export" style="display:inline-flex;align-items:center;text-decoration:none">Baixar backup</a><label class="btn" style="display:inline-flex;align-items:center">Restaurar backup<input type="file" id="imp" accept="application/json" hidden></label><button class="btn del" data-act="logout" style="margin-left:auto">Sair</button></div></div>
+          <div class="cfg-line" style="margin-top:10px"><a class="btn" href="/api/export" style="display:inline-flex;align-items:center;text-decoration:none">Baixar backup do servidor</a><label class="btn" style="display:inline-flex;align-items:center">Restaurar backup do servidor<input type="file" id="imp" accept="application/json" hidden></label><button class="btn del" data-act="logout" style="margin-left:auto">Sair do admin</button></div></div>
       </div></div>`;
   }
   function parseDates(txt) {
@@ -470,8 +498,7 @@
       const list = [...ends].sort((x, y) => x - y); let from = 1; const custom = [];
       list.forEach((to) => { custom.push({ from, to, label: '' }); from = to + 1; });
       S.settings.blocks = { ...S.settings.blocks, mode: 'custom', custom };
-      render();
-      api('/api/settings', { method: 'PUT', body: { blocks: S.settings.blocks } }).catch((err) => toast(err.message));
+      render(); saveBlocks();
       return;
     }
     const sv = t.closest('[data-sel]');
@@ -484,8 +511,7 @@
       let custom = S.settings.blocks.custom || [];
       if (mode === 'custom' && !custom.length) custom = C.makeBlocks(S.settings.blocks, S.rounds).map((b) => ({ from: b.from, to: b.to, label: '' }));
       S.settings.blocks = { mode, size, custom };
-      render();
-      api('/api/settings', { method: 'PUT', body: { blocks: S.settings.blocks } }).catch((err) => toast(err.message));
+      render(); saveBlocks();
       return;
     }
     const vw = t.closest('[data-view]');
@@ -494,8 +520,8 @@
     if (wh) { who = wh.dataset.who; render(); return; }
     const a = t.closest('[data-act]');
     try {
-      if (t.closest('[data-copy]')) { const p = t.closest('[data-copy]').dataset.copy; if (confirm(`Copiar a projeção oficial para ${p}? A projeção atual de ${p} será substituída.`)) { await api(`/api/projections/${encodeURIComponent(p)}/copy`, { method: 'POST', body: { from: 'oficial' } }); toast('Copiado'); } return; }
-      if (t.closest('[data-clear]')) { const p = t.closest('[data-clear]').dataset.clear; if (confirm(`Apagar todos os V/E/D da projeção ${whoName(p)}?`)) { await api(`/api/projections/${encodeURIComponent(p)}/copy`, { method: 'POST', body: {} }); toast('Projeção limpa'); } return; }
+      if (t.closest('[data-copy]')) { const p = t.closest('[data-copy]').dataset.copy; if (confirm(`Copiar a projeção oficial para ${p} neste PC? A projeção atual de ${p} será substituída.`)) { L.projections[p] = { ...L.projections.oficial }; saveLocal(); render(); toast('Copiado'); } return; }
+      if (t.closest('[data-clear]')) { const p = t.closest('[data-clear]').dataset.clear; if (confirm(`Apagar todos os V/E/D da projeção ${whoName(p)} neste PC?`)) { L.projections[p] = {}; S.projections = L.projections; saveLocal(); render(); toast('Projeção limpa'); } return; }
       if (t.closest('[data-rm-pres]')) { const p = t.closest('[data-rm-pres]').dataset.rmPres; await api('/api/settings', { method: 'PUT', body: { presenters: S.settings.presenters.filter((x) => x !== p) } }); return; }
       if (t.closest('[data-del-ev]')) { await api(`/api/events-cal/${t.closest('[data-del-ev]').dataset.delEv}`, { method: 'DELETE' }); return; }
       if (t.closest('[data-rm-crest]')) { await api(`/api/teams/${t.closest('[data-rm-crest]').dataset.rmCrest}/crest`, { method: 'DELETE' }); return; }
@@ -503,8 +529,14 @@
       const act = a.dataset.act;
       if (act === 'add-pres') { const v = $('#new-pres').value.trim(); if (v) await api('/api/settings', { method: 'PUT', body: { presenters: [...S.settings.presenters, v] } }); }
       if (act === 'save-blocks') {
-        const custom = $('#blk-custom').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^(\d+)\s*[-–a]\s*(\d+)\s*(.*)$/); return m ? { from: +m[1], to: +m[2], label: m[3] } : null; }).filter(Boolean);
-        await api('/api/settings', { method: 'PUT', body: { blocks: { mode: $('#blk-mode').value, size: +$('#blk-size').value, custom } } }); toast('Blocos salvos');
+        const custom = $('#blk-custom').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^(\d+)\s*[-–a]\s*(\d+)\s*(.*)$/); return m ? { from: Math.max(1, Math.min(38, +m[1])), to: Math.max(1, Math.min(38, +m[2])), label: m[3].slice(0, 40) } : null; }).filter((x) => x && x.to >= x.from);
+        S.settings.blocks = { mode: $('#blk-mode').value, size: Math.max(2, Math.min(19, +$('#blk-size').value || 5)), custom }; saveBlocks(); render(); toast('Blocos salvos neste PC');
+      }
+      if (act === 'dl-local') { downloadLocal(); render(); toast('Arquivo baixado'); return; }
+      if (act === 'admin-login') {
+        try { await api('/api/login', { method: 'POST', body: { password: $('#adm-pw').value } }); ADMIN = true; render(); toast('Entrou como admin'); }
+        catch (err) { $('#adm-err').textContent = err.message; }
+        return;
       }
       if (act === 'save-hist') { await api('/api/settings', { method: 'PUT', body: { history: { from: +$('#h-from').value, to: +$('#h-to').value } } }); toast('Salvo'); }
       if (act === 'add-ev') await api('/api/events-cal', { method: 'POST', body: { kind: 'OUTRO', label: 'Nova data', start: '2027-01-01' } });
@@ -514,7 +546,7 @@
       if (act === 'save-intro') { await api('/api/settings', { method: 'PUT', body: { intro: { text: $('#intro-text').value, auto: $('#intro-auto').checked } } }); toast('Explicação salva'); return; }
       if (act === 'save-demo') { await api('/api/settings', { method: 'PUT', body: { demo: { on: $('#demo-on').checked, upto: $('#demo-upto').value } } }); toast($('#demo-on').checked ? 'Resultados fictícios ligados' : 'Resultados fictícios desligados'); return; }
       if (act === 'save-title') { await api('/api/settings', { method: 'PUT', body: { title: $('#title-in').value } }); toast('Salvo'); }
-      if (act === 'logout') { await api('/api/logout', { method: 'POST' }); location.reload(); }
+      if (act === 'logout') { await api('/api/logout', { method: 'POST' }); ADMIN = false; render(); toast('Saiu do admin'); }
     } catch (err) { toast(err.message); }
   });
   document.addEventListener('change', async (e) => {
@@ -539,10 +571,20 @@
         const old = t.dataset.pres, nw = t.value.trim();
         if (!nw || nw === old) return;
         await api('/api/settings', { method: 'PUT', body: { presenters: S.settings.presenters.map((x) => (x === old ? nw : x)), renames: { [old]: nw } } });
+        if (L.projections[old] && !L.projections[nw]) { L.projections[nw] = L.projections[old]; delete L.projections[old]; saveLocal(); }
         if (who === old) who = nw;
         return;
       }
       if (t.dataset.crest) { const fd = new FormData(); fd.append('crest', t.files[0]); await api(`/api/teams/${t.dataset.crest}/crest`, { method: 'POST', body: fd }); toast('Escudo enviado'); return; }
+      if (t.id === 'imp-local') {
+        const j = JSON.parse(await t.files[0].text()); t.value = '';
+        if (!j || typeof j.projections !== 'object') { toast('Esse arquivo não é uma projeção do site'); return; }
+        if (!confirm('Substituir as projeções deste PC pelas do arquivo?')) return;
+        const clean = {};
+        Object.entries(j.projections).forEach(([w, m]) => { clean[w] = {}; Object.entries(m || {}).forEach(([n, v]) => { if (['V', 'E', 'D'].includes(v) && +n >= 1 && +n <= 38) clean[w][+n] = v; }); });
+        L = { v: 1, projections: clean, blocks: j.blocks || null, downloadedAt: j.downloadedAt };
+        saveLocal(); await load(); toast('Projeção carregada'); return;
+      }
       if (t.id === 'imp') { const j = JSON.parse(await t.files[0].text()); if (confirm('Substituir tudo pelo backup?')) { await api('/api/import', { method: 'POST', body: j }); toast('Backup restaurado'); } return; }
     } catch (err) { toast(err.message); }
   });
@@ -598,13 +640,8 @@
   let es = null, version = 0, pending = 0, stale = false;
   // Salva um V/E/D. Enquanto houver cliques sendo salvos, as atualizações do servidor esperam
   // (senão um clique rápido "voltava" por um instante para o valor antigo).
-  function saveVal(w, n, v) {
-    pending++;
-    api(`/api/projections/${encodeURIComponent(w)}/${n}`, { method: 'PUT', body: { value: v } })
-      .then((r) => { if (r && r.version) version = Math.max(version, r.version); })
-      .catch((err) => { toast(err.message); stale = true; })
-      .finally(() => { pending--; if (!pending && stale) { stale = false; load(); } });
-  }
+  function saveVal() { saveLocal(); }
+  function saveBlocks() { L.blocks = S.settings.blocks; saveLocal(); }
   // Resultados fictícios (só para testar o visual; nunca são salvos)
   function applyDemo() {
     const d = S.settings.demo;
@@ -644,6 +681,16 @@
   async function load() {
     const s = await api('/api/state');
     version = s.version; S = s;
+    if (!L) {
+      L = readLocal();
+      if (!L || !L.projections) { // primeira vez neste PC: começa com o que estava no servidor
+        L = { v: 1, projections: JSON.parse(JSON.stringify(s.projections || {})), blocks: null };
+        saveLocal();
+      }
+    }
+    S.projections = L.projections;
+    ['oficial', ...S.settings.presenters].forEach((w) => { L.projections[w] = L.projections[w] || {}; });
+    if (L.blocks) S.settings.blocks = L.blocks;
     applyDemo();
     if (!H) api('/api/history').then((h) => { H = h; render(); }).catch(() => toast('Não consegui carregar os Brasileirões anteriores'));
     render();
@@ -661,17 +708,8 @@
     });
   }
   async function boot() {
-    const me = await api('/api/me').catch(() => ({ ok: false }));
-    if (!me.ok) {
-      $('#login').hidden = false;
-      if (me.configured === false) $('#login-err').textContent = 'Configure a variável SITE_PASSWORD no servidor.';
-      $('#login-form').onsubmit = async (e) => {
-        e.preventDefault();
-        try { await api('/api/login', { method: 'POST', body: { password: $('#pw').value } }); $('#login').hidden = true; start(); }
-        catch (err) { $('#login-err').textContent = err.message; }
-      };
-      return;
-    }
+    const me = await api('/api/me').catch(() => ({}));
+    ADMIN = !!me.admin;
     start();
   }
   async function start() {
