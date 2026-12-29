@@ -215,7 +215,7 @@
         <div>Ficaria no G6<b>${yrs((x) => x.pos <= 6)}</b></div>
         <div>Ficaria no G8<b>${yrs((x) => x.pos <= 8)}</b></div>
         <div>Ficaria no top 10<b>${yrs((x) => x.pos <= 10)}</b></div>
-        <div>Seria rebaixado<b>${yrs((x) => x.pos >= 17)}</b></div>
+        <div>Estaria no Z4<b>${yrs((x) => x.pos >= 17)}</b></div>
         <div>Melhor que campanhas do Galo nesta rodada<b>${cur.galoWorse} de ${cur.galoTotal}</b></div>
         ${H[2021] && H[2021].g ? `<div>O Galo campeão de 2021 tinha<b>${H[2021].g[k - 1]} pts</b></div>` : ''}
         ${H[2026] && H[2026].g ? `<div>O Galo de 2026 tinha<b>${H[2026].g[k - 1]} pts</b></div>` : ''}
